@@ -594,16 +594,7 @@ export function Lightbox({
             className="animate-apple-lightbox max-h-full max-w-full rounded-lg bg-black"
           />
         ) : (
-          <img
-            ref={imgRef}
-            key={item.id}
-            src={item.previewUrl ?? item.thumbUrl ?? ""}
-            alt={item.filename}
-            draggable={false}
-            onDragStart={(e) => e.preventDefault()}
-            onLoad={() => setImgLoading(false)}
-            onError={() => setImgLoading(false)}
-            onDoubleClick={toggleZoomButton}
+          <div
             style={{
               transform: zoomed
                 ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`
@@ -613,10 +604,23 @@ export function Lightbox({
                   ? "none"
                   : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
             }}
-            className={`animate-apple-lightbox max-h-full max-w-full object-contain select-none ${
-              zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
-            }`}
-          />
+            className="flex h-full w-full items-center justify-center"
+          >
+            <img
+              ref={imgRef}
+              key={item.id}
+              src={item.previewUrl ?? item.thumbUrl ?? ""}
+              alt={item.filename}
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onLoad={() => setImgLoading(false)}
+              onError={() => setImgLoading(false)}
+              onDoubleClick={toggleZoomButton}
+              className={`animate-apple-lightbox max-h-full max-w-full object-contain select-none ${
+                zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
+              }`}
+            />
+          </div>
         )}
 
         {hasNext && !zoomed && (
