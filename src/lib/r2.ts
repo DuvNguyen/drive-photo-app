@@ -7,6 +7,8 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 let s3Client: S3Client | null = null;
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const SIGNED_URL_TTL_MS = 45 * 60 * 1000; // Reuse identical signed URL for 45m so browser cache hits
 
 function getStorageConfig() {
   const endpoint =
@@ -99,14 +101,21 @@ export async function deleteFromR2(key: string): Promise<void> {
   );
 }
 
-/** Returns either the configured public CDN URL or a short-lived presigned URL. */
+/** Returns either the configured public CDN URL or a cached presigned URL. */
 export async function getR2MediaUrl(key: string): Promise<string> {
   const publicUrl = getStorageConfig().publicUrl.replace(/\/+$/, "");
   if (publicUrl) {
     return `${publicUrl}/${key}`;
   }
+
+  const now = Date.now();
+  const cached = signedUrlCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.url;
+  }
+
   const client = getR2Client();
-  return getSignedUrl(
+  const url = await getSignedUrl(
     client,
     new GetObjectCommand({
       Bucket: getBucketName(),
@@ -114,4 +123,6 @@ export async function getR2MediaUrl(key: string): Promise<string> {
     }),
     { expiresIn: 3600 }
   );
+  signedUrlCache.set(key, { url, expiresAt: now + SIGNED_URL_TTL_MS });
+  return url;
 }

@@ -135,6 +135,10 @@ export function GalleryApp() {
   const [loadingPicker, setLoadingPicker] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderCacheRef = useRef<
+    Map<string, { items: MediaItem[]; nextCursor: string | null }>
+  >(new Map());
+  const mediaAbortRef = useRef<AbortController | null>(null);
 
   // Register Service Worker only in production; unregister in dev to avoid stale Turbopack chunks
   useEffect(() => {
@@ -148,8 +152,59 @@ export function GalleryApp() {
     }
   }, []);
 
+  // Hydrate cached gallery snapshot on cold open for instant first paint
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("drive-photos-snapshot-v1");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        savedAt: number;
+        items: MediaItem[];
+        folders: FolderItem[];
+      };
+      if (Date.now() - parsed.savedAt < 40 * 60 * 1000 && parsed.items?.length) {
+        setItems(parsed.items);
+        setInitialLoading(false);
+        folderCacheRef.current.set("__all__", {
+          items: parsed.items,
+          nextCursor: null,
+        });
+        if (parsed.folders?.length) {
+          setFolders(parsed.folders);
+        }
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+  }, []);
+
   const fetchMedia = useCallback(
     async (cursor?: string | null, append = false) => {
+      const cacheKey = `${activeFolderId ?? "__all__"}::${searchQuery.trim()}`;
+
+      if (!append) {
+        const cached = folderCacheRef.current.get(cacheKey);
+        if (cached) {
+          setItems(cached.items);
+          setNextCursor(cached.nextCursor);
+          setInitialLoading(false);
+        } else if (activeFolderId && !searchQuery.trim()) {
+          // Optimistically show matching items already loaded in "Tất cả" with 0ms delay
+          const allCached = folderCacheRef.current.get("__all__::");
+          if (allCached) {
+            const matching = allCached.items.filter(
+              (item) => item.folderId === activeFolderId
+            );
+            setItems(matching);
+            setInitialLoading(matching.length === 0);
+          }
+        }
+      }
+
+      mediaAbortRef.current?.abort();
+      const controller = new AbortController();
+      mediaAbortRef.current = controller;
+
       setLoadingMore(true);
       try {
         const params = new URLSearchParams();
@@ -157,21 +212,46 @@ export function GalleryApp() {
         if (searchQuery.trim()) params.set("q", searchQuery.trim());
         if (cursor) params.set("cursor", cursor);
 
-        const res = await fetch(`/api/media?${params.toString()}`);
+        const res = await fetch(`/api/media?${params.toString()}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) return;
         const data = (await res.json()) as {
           items: MediaItem[];
           nextCursor: string | null;
         };
 
-        setItems((prev) => (append ? [...prev, ...data.items] : data.items));
+        setItems((prev) => {
+          const nextItems = append ? [...prev, ...data.items] : data.items;
+          folderCacheRef.current.set(cacheKey, {
+            items: nextItems,
+            nextCursor: data.nextCursor,
+          });
+          if (!activeFolderId && !searchQuery.trim() && !append) {
+            try {
+              localStorage.setItem(
+                "drive-photos-snapshot-v1",
+                JSON.stringify({
+                  savedAt: Date.now(),
+                  items: nextItems.slice(0, 36),
+                  folders,
+                })
+              );
+            } catch {
+              // Ignore storage quota errors
+            }
+          }
+          return nextItems;
+        });
         setNextCursor(data.nextCursor);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
       } finally {
         setLoadingMore(false);
         setInitialLoading(false);
       }
     },
-    [activeFolderId, searchQuery]
+    [activeFolderId, searchQuery, folders]
   );
 
   const loadInitialState = useCallback(async () => {
