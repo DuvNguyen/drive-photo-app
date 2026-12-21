@@ -480,7 +480,7 @@ export function GalleryApp() {
 
         {/* Collapsible Search Bar */}
         {searchOpen && (
-          <div className="mx-auto max-w-7xl px-4 pb-3">
+          <div className="animate-apple-pill mx-auto max-w-7xl px-4 pb-3">
             <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f5f7] px-3 py-2">
               <Search className="h-4 w-4 text-[#7a7a7a]" />
               <input
@@ -648,7 +648,7 @@ export function GalleryApp() {
 
       {/* Floating Multi-Select Action Bar */}
       {selectionMode && (
-        <div className="fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/95 px-3.5 py-2 backdrop-blur-xl">
+        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/95 px-3.5 py-2 backdrop-blur-xl">
           <span className="px-1.5 whitespace-nowrap text-xs font-medium text-[#1d1d1f]">
             Đã chọn {selectedIds.size}
           </span>
@@ -699,13 +699,13 @@ export function GalleryApp() {
       {/* Apple-style Action Sheet for Save options */}
       {saveSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!savingToPhotos && !zipping) setSaveSheetOpen(false);
           }}
         >
           <div
-            className="mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">

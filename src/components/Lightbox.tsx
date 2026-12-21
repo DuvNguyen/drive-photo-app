@@ -141,7 +141,7 @@ export function Lightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-black text-white"
+      className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white"
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
       }}
@@ -233,7 +233,7 @@ export function Lightbox({
           onLoad={() => setImgLoading(false)}
           onError={() => setImgLoading(false)}
           onDoubleClick={() => setZoomed((z) => !z)}
-          className={`max-h-full transition-transform duration-200 select-none ${
+          className={`animate-apple-lightbox max-h-full transition-transform duration-200 select-none ${
             zoomed
               ? "max-w-none scale-150 cursor-zoom-out"
               : "max-w-full object-contain cursor-zoom-in"
@@ -255,7 +255,7 @@ export function Lightbox({
         )}
 
         {showInfo && (
-          <div className="absolute right-4 bottom-4 left-4 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
+          <div className="animate-apple-pill absolute right-4 bottom-4 left-4 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
             <p className="truncate text-sm font-semibold">{item.filename}</p>
             <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#78756E]">
               <span>Ngày chụp</span>

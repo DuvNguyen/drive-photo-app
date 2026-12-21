@@ -24,7 +24,7 @@ export function UploadQueue({ tasks, onClearCompleted }: UploadQueueProps) {
   ).length;
 
   return (
-    <div className="fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-md rounded-[18px] border border-[#e0e0e0] bg-white/95 p-4 backdrop-blur-xl sm:right-6 sm:bottom-6 sm:left-auto sm:w-96">
+    <div className="animate-apple-pill fixed right-4 bottom-20 left-4 z-40 mx-auto max-w-md rounded-[18px] border border-[#e0e0e0] bg-white/95 p-4 backdrop-blur-xl sm:right-6 sm:bottom-6 sm:left-auto sm:w-96">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-[#1d1d1f]">

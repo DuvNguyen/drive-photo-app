@@ -38,3 +38,70 @@ body {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+@keyframes apple-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes apple-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes apple-pill-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes apple-lightbox-in {
+  from {
+    opacity: 0.4;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-apple-fade {
+  animation: apple-fade-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animate-apple-sheet {
+  animation: apple-sheet-up 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animate-apple-pill {
+  animation: apple-pill-up 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animate-apple-lightbox {
+  animation: apple-lightbox-in 0.24s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-apple-fade,
+  .animate-apple-sheet,
+  .animate-apple-pill,
+  .animate-apple-lightbox {
+    animation: none;
+  }
+}
