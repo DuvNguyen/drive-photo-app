@@ -49,13 +49,6 @@ function formatDate(iso: string | null): string {
   }).format(new Date(iso));
 }
 
-function getTouchDistance(touches: React.TouchList): number {
-  const t1 = touches[0];
-  const t2 = touches[1];
-  if (!t1 || !t2) return 0;
-  return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
-}
-
 export function Lightbox({
   items,
   index,
@@ -77,11 +70,23 @@ export function Lightbox({
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
+  const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const dragStartX = useRef<number | null>(null);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartScale = useRef(1);
   const panStart = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
+  const touchSwipeStartX = useRef<number | null>(null);
+  const zoomScaleRef = useRef(1);
+  const panRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    zoomScaleRef.current = zoomScale;
+  }, [zoomScale]);
+
+  useEffect(() => {
+    panRef.current = pan;
+  }, [pan]);
 
   const isVideo = item?.mimeType.startsWith("video/") ?? false;
   const zoomed = zoomScale > 1.02;
@@ -149,6 +154,129 @@ export function Lightbox({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, goPrev, goNext]);
+
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el || isVideo) return;
+
+    const getDist = (touches: TouchList) => {
+      const t1 = touches[0];
+      const t2 = touches[1];
+      if (!t1 || !t2) return 0;
+      return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+    };
+
+    const onGesture = (e: Event) => e.preventDefault();
+
+    const onTouchStart = (e: TouchEvent) => {
+      if ((e.target as HTMLElement).closest("button")) return;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        touchSwipeStartX.current = null;
+        panStart.current = null;
+        pinchStartDist.current = getDist(e.touches);
+        pinchStartScale.current = zoomScaleRef.current;
+        setIsDragging(true);
+      } else if (e.touches.length === 1) {
+        const t = e.touches[0];
+        if (!t) return;
+        if (zoomScaleRef.current > 1.02) {
+          panStart.current = {
+            x: t.clientX,
+            y: t.clientY,
+            px: panRef.current.x,
+            py: panRef.current.y,
+          };
+          setIsDragging(true);
+        } else {
+          touchSwipeStartX.current = t.clientX;
+          setIsDragging(true);
+        }
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchStartDist.current) {
+        e.preventDefault();
+        const dist = getDist(e.touches);
+        const nextScale = Math.min(
+          4,
+          Math.max(1, pinchStartScale.current * (dist / pinchStartDist.current))
+        );
+        setZoomScale(nextScale);
+        if (nextScale <= 1.02) {
+          setPan({ x: 0, y: 0 });
+        }
+      } else if (
+        e.touches.length === 1 &&
+        zoomScaleRef.current > 1.02 &&
+        panStart.current
+      ) {
+        e.preventDefault();
+        const t = e.touches[0];
+        if (t) {
+          setPan({
+            x: panStart.current.px + (t.clientX - panStart.current.x),
+            y: panStart.current.py + (t.clientY - panStart.current.y),
+          });
+        }
+      } else if (
+        e.touches.length === 1 &&
+        zoomScaleRef.current <= 1.02 &&
+        touchSwipeStartX.current !== null
+      ) {
+        const t = e.touches[0];
+        if (t) {
+          const delta = t.clientX - touchSwipeStartX.current;
+          const resisted =
+            (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
+              ? delta * 0.25
+              : delta;
+          setDragOffset(resisted);
+        }
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinchStartDist.current = null;
+      }
+      if (e.touches.length === 0) {
+        panStart.current = null;
+        if (touchSwipeStartX.current !== null && zoomScaleRef.current <= 1.02) {
+          const endX = e.changedTouches[0]?.clientX ?? touchSwipeStartX.current;
+          const delta = endX - touchSwipeStartX.current;
+          touchSwipeStartX.current = null;
+          setIsDragging(false);
+          setDragOffset(0);
+          if (delta > 60 && hasPrev) goPrev();
+          else if (delta < -60 && hasNext) goNext();
+        } else {
+          touchSwipeStartX.current = null;
+          setIsDragging(false);
+          if (zoomScaleRef.current <= 1.05) {
+            resetTransform();
+          }
+        }
+      }
+    };
+
+    el.addEventListener("gesturestart", onGesture, { passive: false });
+    el.addEventListener("gesturechange", onGesture, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
+
+    return () => {
+      el.removeEventListener("gesturestart", onGesture);
+      el.removeEventListener("gesturechange", onGesture);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [isVideo, hasPrev, hasNext, goPrev, goNext, resetTransform]);
 
   if (!item) return null;
 
@@ -367,58 +495,11 @@ export function Lightbox({
 
       {/* Main Preview */}
       <div
+        ref={previewRef}
         className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none"
-        onTouchStart={(e) => {
-          if (isVideo) return;
-          if (e.touches.length === 2) {
-            dragStartX.current = null;
-            panStart.current = null;
-            pinchStartDist.current = getTouchDistance(e.touches);
-            pinchStartScale.current = zoomScale;
-          } else if (e.touches.length === 1 && zoomed) {
-            const t = e.touches[0];
-            if (t) {
-              panStart.current = { x: t.clientX, y: t.clientY, px: pan.x, py: pan.y };
-            }
-          }
-        }}
-        onTouchMove={(e) => {
-          if (isVideo) return;
-          if (e.touches.length === 2 && pinchStartDist.current) {
-            const dist = getTouchDistance(e.touches);
-            const nextScale = Math.min(
-              4,
-              Math.max(1, pinchStartScale.current * (dist / pinchStartDist.current))
-            );
-            setZoomScale(nextScale);
-            if (nextScale <= 1.02) {
-              setPan({ x: 0, y: 0 });
-            }
-          } else if (e.touches.length === 1 && zoomed && panStart.current) {
-            const t = e.touches[0];
-            if (t) {
-              setPan({
-                x: panStart.current.px + (t.clientX - panStart.current.x),
-                y: panStart.current.py + (t.clientY - panStart.current.y),
-              });
-            }
-          }
-        }}
-        onTouchEnd={(e) => {
-          if (e.touches.length < 2) {
-            pinchStartDist.current = null;
-          }
-          if (e.touches.length === 0) {
-            panStart.current = null;
-            if (zoomScale <= 1.05) {
-              resetTransform();
-            }
-          }
-        }}
         onPointerDown={(e) => {
-          if ((e.target as HTMLElement).closest("button")) return;
-          if (isVideo || e.pointerType === "touch" && zoomed) return;
-          if (pinchStartDist.current) return;
+          if (e.pointerType === "touch") return;
+          if ((e.target as HTMLElement).closest("button") || isVideo) return;
           if (zoomed) {
             panStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
             setIsDragging(true);
@@ -428,8 +509,8 @@ export function Lightbox({
           setIsDragging(true);
         }}
         onPointerMove={(e) => {
-          if (isVideo || pinchStartDist.current) return;
-          if (zoomed && panStart.current && e.pointerType !== "touch") {
+          if (e.pointerType === "touch" || isVideo) return;
+          if (zoomed && panStart.current) {
             setPan({
               x: panStart.current.px + (e.clientX - panStart.current.x),
               y: panStart.current.py + (e.clientY - panStart.current.y),
@@ -445,6 +526,7 @@ export function Lightbox({
           setDragOffset(resisted);
         }}
         onPointerUp={(e) => {
+          if (e.pointerType === "touch") return;
           if (zoomed) {
             panStart.current = null;
             setIsDragging(false);
@@ -453,6 +535,7 @@ export function Lightbox({
           finishSwipeDrag(e.clientX);
         }}
         onPointerCancel={(e) => {
+          if (e.pointerType === "touch") return;
           panStart.current = null;
           finishSwipeDrag(e.clientX);
         }}
