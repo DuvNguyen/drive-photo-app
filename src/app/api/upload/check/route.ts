@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { inArray, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mediaItems } from "@/db/schema";
 
@@ -19,16 +19,12 @@ export async function POST(request: NextRequest) {
     }
 
     const db = getDb();
+    const filenames = Array.from(
+      new Set(files.map((f) => f.filename).filter(Boolean))
+    );
     const md5s = files
       .map((f) => f.md5Checksum)
       .filter((m): m is string => Boolean(m));
-
-    const nameSizeConditions = files.map((f) =>
-      and(
-        eq(mediaItems.filename, f.filename),
-        eq(mediaItems.sizeBytes, f.sizeBytes)
-      )
-    );
 
     const existing = await db
       .select({
@@ -40,8 +36,11 @@ export async function POST(request: NextRequest) {
       .from(mediaItems)
       .where(
         md5s.length > 0
-          ? or(inArray(mediaItems.md5Checksum, md5s), ...nameSizeConditions)
-          : or(...nameSizeConditions)
+          ? or(
+              inArray(mediaItems.md5Checksum, md5s),
+              inArray(mediaItems.filename, filenames)
+            )
+          : inArray(mediaItems.filename, filenames)
       );
 
     return NextResponse.json({ duplicates: existing });

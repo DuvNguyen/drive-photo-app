@@ -105,6 +105,11 @@ export function GalleryApp() {
   );
   const [moveTargetIds, setMoveTargetIds] = useState<string[] | null>(null);
   const [movingAlbum, setMovingAlbum] = useState(false);
+  const [duplicatePrompt, setDuplicatePrompt] = useState<{
+    allFiles: File[];
+    uniqueFiles: File[];
+    duplicateFiles: File[];
+  } | null>(null);
   const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
   const [editingAlbumName, setEditingAlbumName] = useState("");
   const [confirmDeleteAlbumId, setConfirmDeleteAlbumId] = useState<
@@ -476,52 +481,18 @@ export function GalleryApp() {
     );
   };
 
-  const handleFilesSelected = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
-    const files = Array.from(fileList);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  const startUploadBatch = async (filesToUpload: File[]) => {
+    if (filesToUpload.length === 0) return;
 
-    const newTasks: UploadTask[] = files.map((file) => ({
+    const queue: UploadTask[] = filesToUpload.map((file) => ({
       id: `${file.name}-${file.size}-${crypto.randomUUID()}`,
       file,
       progress: 0,
-      status: "checking",
+      status: "queued",
     }));
-    setUploadTasks((prev) => [...newTasks, ...prev]);
+    setUploadTasks((prev) => [...queue, ...prev]);
 
-    // 1. Pre-check duplicates against Neon
-    let duplicateSet = new Set<string>();
-    try {
-      const checkRes = await fetch("/api/upload/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          files: files.map((f) => ({ filename: f.name, sizeBytes: f.size })),
-        }),
-      });
-      if (checkRes.ok) {
-        const { duplicates } = (await checkRes.json()) as {
-          duplicates: Array<{ filename: string; sizeBytes: number }>;
-        };
-        duplicateSet = new Set(
-          duplicates.map((d) => `${d.filename}:${d.sizeBytes}`)
-        );
-      }
-    } catch {
-      // Proceed if check fails
-    }
-
-    const queue: UploadTask[] = [];
-    for (const task of newTasks) {
-      if (duplicateSet.has(`${task.file.name}:${task.file.size}`)) {
-        updateTask(task.id, { status: "skipped", progress: 100 });
-      } else {
-        updateTask(task.id, { status: "queued" });
-        queue.push(task);
-      }
-    }
-
-    // 2. Process queue with bounded concurrency (2 files at a time)
+    // Process queue with bounded concurrency (2 files at a time)
     let cursor = 0;
     const worker = async () => {
       while (cursor < queue.length) {
@@ -595,9 +566,52 @@ export function GalleryApp() {
       )
     );
 
-    if (queue.length > 0) {
-      fetchMedia(null, false);
+    fetchMedia(null, false);
+  };
+
+  const handleFilesSelected = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+
+    let existingNames = new Set<string>();
+    try {
+      const checkRes = await fetch("/api/upload/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          files: files.map((f) => ({ filename: f.name, sizeBytes: f.size })),
+        }),
+      });
+      if (checkRes.ok) {
+        const { duplicates } = (await checkRes.json()) as {
+          duplicates: Array<{ filename: string; sizeBytes: number }>;
+        };
+        existingNames = new Set(
+          duplicates.map((d) => d.filename.toLowerCase())
+        );
+      }
+    } catch {
+      // Proceed if check fails
     }
+
+    const duplicateFiles = files.filter((f) =>
+      existingNames.has(f.name.toLowerCase())
+    );
+    const uniqueFiles = files.filter(
+      (f) => !existingNames.has(f.name.toLowerCase())
+    );
+
+    if (duplicateFiles.length > 0) {
+      setDuplicatePrompt({
+        allFiles: files,
+        uniqueFiles,
+        duplicateFiles,
+      });
+      return;
+    }
+
+    await startUploadBatch(files);
   };
 
   const handleBatchZip = async () => {
@@ -1574,6 +1588,72 @@ export function GalleryApp() {
               disabled={movingAlbum}
               onClick={() => setMoveTargetIds(null)}
               className="w-full border-t border-[#f0f0f0] py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7]"
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Apple-style Duplicate Upload Confirmation Modal */}
+      {duplicatePrompt && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => setDuplicatePrompt(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+          >
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
+                <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  Phát hiện {duplicatePrompt.duplicateFiles.length} ảnh trùng tên
+                </p>
+              </div>
+
+              <div className="max-h-40 divide-y divide-[#f0f0f0] overflow-y-auto px-4 py-1">
+                {duplicatePrompt.duplicateFiles.map((file, idx) => (
+                  <div
+                    key={`${file.name}-${idx}`}
+                    className="truncate py-2 text-[12px] text-[#7a7a7a]"
+                  >
+                    {file.name}
+                  </div>
+                ))}
+              </div>
+
+              {duplicatePrompt.uniqueFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = duplicatePrompt.uniqueFiles;
+                    setDuplicatePrompt(null);
+                    startUploadBatch(next);
+                  }}
+                  className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7]"
+                >
+                  Chỉ tải {duplicatePrompt.uniqueFiles.length} ảnh mới
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = duplicatePrompt.allFiles;
+                  setDuplicatePrompt(null);
+                  startUploadBatch(next);
+                }}
+                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7]"
+              >
+                Vẫn tải tất cả ({duplicatePrompt.allFiles.length})
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDuplicatePrompt(null)}
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7]"
             >
               Hủy
             </button>
