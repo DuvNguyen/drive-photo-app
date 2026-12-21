@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -557,20 +558,30 @@ export function Lightbox({
           type="button"
           onClick={handleSaveToPhotos}
           disabled={sharing}
-          className="flex items-center gap-2 rounded-full bg-[#2997ff] px-4 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
+          className="inline-grid place-items-center rounded-full bg-[#2997ff] px-4 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
         >
-          <Share className="h-4 w-4" />
-          {sharing ? "Đang chuẩn bị..." : "Chia sẻ"}
+          <span className={`col-start-1 row-start-1 flex items-center gap-2 ${sharing ? "invisible" : ""}`}>
+            <Share className="h-4 w-4" />
+            Chia sẻ
+          </span>
+          {sharing && (
+            <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+          )}
         </button>
 
         {!isVideo && (
           <button
             type="button"
             onClick={handleCopyImage}
-            className="flex items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-2 text-xs font-medium text-white/90 transition hover:bg-white/20 active:scale-95"
+            className="inline-grid place-items-center rounded-full bg-white/12 px-3.5 py-2 text-xs font-medium text-white/90 transition hover:bg-white/20 active:scale-95"
           >
-            <Copy className="h-3.5 w-3.5" />
-            {copied ? "Đã chép" : "Sao chép"}
+            <span className={`col-start-1 row-start-1 flex items-center gap-1.5 ${copied ? "invisible" : ""}`}>
+              <Copy className="h-3.5 w-3.5" />
+              Sao chép
+            </span>
+            {copied && (
+              <Check className="col-start-1 row-start-1 h-4 w-4 text-white" />
+            )}
           </button>
         )}
 
@@ -629,9 +640,14 @@ export function Lightbox({
                     setDeleting(false);
                   }
                 }}
-                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-semibold text-white transition active:bg-white/10 disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-white transition active:bg-white/10 disabled:opacity-50"
               >
-                {deleting ? "Đang xóa..." : "Xóa"}
+                <span className={`col-start-1 row-start-1 ${deleting ? "invisible" : ""}`}>
+                  Xóa
+                </span>
+                {deleting && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
             </div>
             <button

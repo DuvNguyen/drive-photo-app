@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Cloud,
   Folder,
+  Loader2,
   RefreshCw,
   Search,
   Settings,
@@ -1003,11 +1004,14 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchDelete}
                 disabled={deletingBatch}
-                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
-                {deletingBatch
-                  ? "Đang xóa..."
-                  : `Xóa ${selectedIds.size} mục`}
+                <span className={`col-start-1 row-start-1 ${deletingBatch ? "invisible" : ""}`}>
+                  Xóa {selectedIds.size} mục
+                </span>
+                {deletingBatch && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
             </div>
             <button
@@ -1045,20 +1049,28 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchSaveToPhotos}
                 disabled={savingToPhotos || zipping}
-                className="flex w-full items-center justify-center border-b border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center border-b border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
-                {savingToPhotos
-                  ? `Đang chuẩn bị ${selectedIds.size} mục...`
-                  : "Lưu vào Ảnh"}
+                <span className={`col-start-1 row-start-1 ${savingToPhotos ? "invisible" : ""}`}>
+                  Lưu vào Ảnh
+                </span>
+                {savingToPhotos && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={handleBatchZip}
                 disabled={savingToPhotos || zipping}
-                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
-                {zipping ? "Đang nén ZIP..." : "Tải file ZIP"}
+                <span className={`col-start-1 row-start-1 ${zipping ? "invisible" : ""}`}>
+                  Tải file ZIP
+                </span>
+                {zipping && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
             </div>
 
@@ -1440,9 +1452,14 @@ export function GalleryApp() {
                         <button
                           type="submit"
                           disabled={savingRoot || !customRootName.trim()}
-                          className="h-9 shrink-0 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                          className="inline-grid h-9 shrink-0 place-items-center whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
                         >
-                          {savingRoot ? "Đang lưu..." : "Lưu"}
+                          <span className={`col-start-1 row-start-1 ${savingRoot ? "invisible" : ""}`}>
+                            Lưu
+                          </span>
+                          {savingRoot && (
+                            <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                          )}
                         </button>
                       </form>
                     </div>
@@ -1539,9 +1556,14 @@ export function GalleryApp() {
               <button
                 type="submit"
                 disabled={creatingAlbumLoading || !newAlbumName.trim()}
-                className="py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-40"
+                className="grid place-items-center py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-40"
               >
-                {creatingAlbumLoading ? "Đang tạo..." : "Tạo"}
+                <span className={`col-start-1 row-start-1 ${creatingAlbumLoading ? "invisible" : ""}`}>
+                  Tạo
+                </span>
+                {creatingAlbumLoading && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
             </div>
           </form>
@@ -1667,11 +1689,14 @@ export function GalleryApp() {
                     setOverwritingDupes(false);
                   }
                 }}
-                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
-                {overwritingDupes
-                  ? "Đang thay thế bản cũ..."
-                  : "Ghi đè ảnh trùng (thay bản cũ)"}
+                <span className={`col-start-1 row-start-1 ${overwritingDupes ? "invisible" : ""}`}>
+                  Ghi đè ảnh trùng (thay bản cũ)
+                </span>
+                {overwritingDupes && (
+                  <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                )}
               </button>
 
               <button
