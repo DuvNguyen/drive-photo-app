@@ -149,6 +149,45 @@ export function PhotoGrid({
     onSetSelectedIds(next);
   };
 
+  const applyRangeRef = useRef(applyRange);
+  applyRangeRef.current = applyRange;
+
+  // Non-passive touchmove so iOS Safari does not fire pointercancel when dragging diagonally/down
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !selectionMode) return;
+
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+
+      if (!dragSelectActiveRef.current) {
+        if (selectTapCandidateRef.current) {
+          const dx = t.clientX - selectTapCandidateRef.current.x;
+          const dy = t.clientY - selectTapCandidateRef.current.y;
+          if (Math.hypot(dx, dy) > 10) {
+            selectTapCandidateRef.current.moved = true;
+            clearDragHold();
+          }
+        }
+        return;
+      }
+
+      e.preventDefault();
+      if (dragStartRef.current === null) return;
+      const targetEl = document.elementFromPoint(t.clientX, t.clientY);
+      const cell = targetEl?.closest<HTMLElement>("[data-photo-index]");
+      if (!cell) return;
+      const idx = Number(cell.dataset.photoIndex);
+      if (!Number.isNaN(idx)) {
+        applyRangeRef.current(dragStartRef.current, idx);
+      }
+    };
+
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => el.removeEventListener("touchmove", onTouchMove);
+  }, [selectionMode]);
+
   useEffect(() => {
     const endDrag = () => {
       dragStartRef.current = null;
@@ -264,6 +303,7 @@ export function PhotoGrid({
         isDragSelecting ? "touch-none" : ""
       }`}
       onPointerMove={(e) => {
+        if (e.pointerType === "touch") return;
         if (!selectionMode) {
           if (longPressOriginRef.current) {
             const dx = e.clientX - longPressOriginRef.current.x;
