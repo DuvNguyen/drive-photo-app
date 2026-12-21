@@ -699,7 +699,7 @@ export function GalleryApp() {
       {/* Apple-style Action Sheet for Save options */}
       {saveSheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-3 backdrop-blur-xs sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!savingToPhotos && !zipping) setSaveSheetOpen(false);
           }}
