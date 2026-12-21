@@ -312,7 +312,7 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 pt-3 pb-20 backdrop-blur-md sm:pb-3">
+      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 py-3 backdrop-blur-md">
         <button
           type="button"
           onClick={handleSaveToPhotos}

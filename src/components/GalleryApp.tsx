@@ -796,7 +796,7 @@ export function GalleryApp() {
       {/* Apple-style Action Sheet for Save options */}
       {saveSheetOpen && (
         <div
-          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!savingToPhotos && !zipping) setSaveSheetOpen(false);
           }}
@@ -848,7 +848,7 @@ export function GalleryApp() {
       {/* Apple-style Settings Modal (Root Folder & Account) */}
       {settingsOpen && (
         <div
-          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!savingRoot) setSettingsOpen(false);
           }}
@@ -1032,7 +1032,7 @@ export function GalleryApp() {
       {/* Apple-style New Album Modal */}
       {creatingAlbum && (
         <div
-          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             setCreatingAlbum(false);
             setNewAlbumName("");
