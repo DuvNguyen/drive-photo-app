@@ -653,45 +653,16 @@ export function GalleryApp() {
               </button>
             ))}
 
-            {creatingAlbum ? (
-              <form
-                onSubmit={handleCreateAlbum}
-                className="flex shrink-0 items-center gap-1 rounded-full border border-[#e0e0e0] bg-white px-2.5 py-1"
-              >
-                <input
-                  type="text"
-                  value={newAlbumName}
-                  onChange={(e) => setNewAlbumName(e.target.value)}
-                  placeholder="Tên album..."
-                  className="w-28 bg-transparent text-xs text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#0066cc] px-2.5 py-0.5 text-[11px] font-medium text-white"
-                >
-                  Tạo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreatingAlbum(false);
-                    setNewAlbumName("");
-                  }}
-                  className="text-[#7a7a7a] hover:text-[#1d1d1f]"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setCreatingAlbum(true)}
-                className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
-              >
-                + Album mới
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setNewAlbumName("");
+                setCreatingAlbum(true);
+              }}
+              className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
+            >
+              + Album mới
+            </button>
           </div>
         )}
       </header>
@@ -1055,6 +1026,58 @@ export function GalleryApp() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Apple-style New Album Modal */}
+      {creatingAlbum && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => {
+            setCreatingAlbum(false);
+            setNewAlbumName("");
+          }}
+        >
+          <form
+            onSubmit={handleCreateAlbum}
+            onClick={(e) => e.stopPropagation()}
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+          >
+            <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                Album mới
+              </p>
+            </div>
+            <div className="p-4">
+              <input
+                type="text"
+                value={newAlbumName}
+                onChange={(e) => setNewAlbumName(e.target.value)}
+                placeholder="Nhập tên album..."
+                className="h-10 w-full rounded-[11px] bg-[#f5f5f7] px-3.5 text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                autoFocus
+              />
+            </div>
+            <div className="grid grid-cols-2 border-t border-[#f0f0f0]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatingAlbum(false);
+                  setNewAlbumName("");
+                }}
+                className="border-r border-[#f0f0f0] py-3 text-[15px] font-normal text-[#7a7a7a] transition active:bg-[#f5f5f7]"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={!newAlbumName.trim()}
+                className="py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-40"
+              >
+                Tạo
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
