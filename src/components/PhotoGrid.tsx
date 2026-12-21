@@ -14,6 +14,7 @@ interface PhotoGridProps {
   selectedIds: Set<string>;
   onLoadMore: () => void;
   onSetSelectedIds: (next: Set<string>) => void;
+  onActivateSelection: (initialId: string) => void;
   onOpenItem: (index: number) => void;
 }
 
@@ -94,6 +95,7 @@ export function PhotoGrid({
   selectedIds,
   onLoadMore,
   onSetSelectedIds,
+  onActivateSelection,
   onOpenItem,
 }: PhotoGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,17 @@ export function PhotoGrid({
   const dragActionRef = useRef<"select" | "deselect">("select");
   const baseSelectionRef = useRef<Set<string>>(new Set());
   const didDragRef = useRef(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressFiredRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  };
 
   const applyRange = (startIdx: number, endIdx: number) => {
     const low = Math.min(startIdx, endIdx);
@@ -123,10 +136,12 @@ export function PhotoGrid({
   useEffect(() => {
     const endDrag = () => {
       dragStartRef.current = null;
+      clearLongPress();
     };
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
     return () => {
+      clearLongPress();
       window.removeEventListener("pointerup", endDrag);
       window.removeEventListener("pointercancel", endDrag);
     };
@@ -226,7 +241,17 @@ export function PhotoGrid({
       ref={containerRef}
       className={`w-full ${selectionMode ? "select-none" : ""}`}
       onPointerMove={(e) => {
-        if (!selectionMode || dragStartRef.current === null) return;
+        if (!selectionMode) {
+          if (longPressOriginRef.current) {
+            const dx = e.clientX - longPressOriginRef.current.x;
+            const dy = e.clientY - longPressOriginRef.current.y;
+            if (Math.hypot(dx, dy) > 8) {
+              clearLongPress();
+            }
+          }
+          return;
+        }
+        if (dragStartRef.current === null) return;
         const el = document.elementFromPoint(e.clientX, e.clientY);
         const cell = el?.closest<HTMLElement>("[data-photo-index]");
         if (!cell) return;
@@ -282,8 +307,30 @@ export function PhotoGrid({
                     key={item.id}
                     type="button"
                     data-photo-index={globalIndex}
+                    style={{ WebkitTouchCallout: "none" }}
+                    onContextMenu={(e) => e.preventDefault()}
                     onPointerDown={(e) => {
-                      if (!selectionMode) return;
+                      if (!selectionMode) {
+                        longPressFiredRef.current = false;
+                        longPressOriginRef.current = {
+                          x: e.clientX,
+                          y: e.clientY,
+                        };
+                        clearLongPress();
+                        longPressOriginRef.current = {
+                          x: e.clientX,
+                          y: e.clientY,
+                        };
+                        longPressTimerRef.current = setTimeout(() => {
+                          longPressFiredRef.current = true;
+                          longPressOriginRef.current = null;
+                          if (typeof navigator !== "undefined" && navigator.vibrate) {
+                            navigator.vibrate(15);
+                          }
+                          onActivateSelection(item.id);
+                        }, 380);
+                        return;
+                      }
                       e.preventDefault();
                       didDragRef.current = false;
                       dragStartRef.current = globalIndex;
@@ -292,6 +339,10 @@ export function PhotoGrid({
                       applyRange(globalIndex, globalIndex);
                     }}
                     onClick={() => {
+                      if (longPressFiredRef.current) {
+                        longPressFiredRef.current = false;
+                        return;
+                      }
                       if (selectionMode) {
                         if (didDragRef.current) {
                           didDragRef.current = false;

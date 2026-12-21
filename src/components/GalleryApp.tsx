@@ -763,6 +763,11 @@ export function GalleryApp() {
             if (nextCursor && !loadingMore) fetchMedia(nextCursor, true);
           }}
           onSetSelectedIds={setSelectedIds}
+          onActivateSelection={(initialId) => {
+            setSelectionMode(true);
+            setSelectedIds(new Set([initialId]));
+            setConfirmBatchDelete(false);
+          }}
           onOpenItem={(idx) => setLightboxIndex(idx)}
         />
       </main>
