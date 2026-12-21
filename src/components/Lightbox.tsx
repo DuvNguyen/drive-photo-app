@@ -55,8 +55,10 @@ export function Lightbox({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [imgLoading, setImgLoading] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
-  const touchStartX = useRef<number | null>(null);
+  const dragStartX = useRef<number | null>(null);
 
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
@@ -139,20 +141,21 @@ export function Lightbox({
     }
   };
 
+  const finishDrag = (clientX: number) => {
+    if (dragStartX.current === null) return;
+    const delta = clientX - dragStartX.current;
+    dragStartX.current = null;
+    setIsDragging(false);
+    setDragOffset(0);
+    if (delta > 60 && hasPrev) {
+      goPrev();
+    } else if (delta < -60 && hasNext) {
+      goNext();
+    }
+  };
+
   return (
-    <div
-      className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white"
-      onTouchStart={(e) => {
-        touchStartX.current = e.touches[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(e) => {
-        if (touchStartX.current === null || zoomed) return;
-        const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
-        touchStartX.current = null;
-        if (delta > 55) goPrev();
-        if (delta < -55) goNext();
-      }}
-    >
+    <div className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white">
       {/* Top Bar */}
       <div className="safe-top flex items-center justify-between bg-[#111110]/80 px-4 py-3 backdrop-blur-md">
         <button
@@ -202,8 +205,25 @@ export function Lightbox({
       {/* Main Preview */}
       <div
         className={`relative flex flex-1 items-center justify-center p-2 ${
-          zoomed ? "overflow-auto" : "overflow-hidden"
+          zoomed ? "overflow-auto" : "overflow-hidden touch-pan-y select-none"
         }`}
+        onPointerDown={(e) => {
+          if (zoomed || (e.target as HTMLElement).closest("button")) return;
+          dragStartX.current = e.clientX;
+          setIsDragging(true);
+        }}
+        onPointerMove={(e) => {
+          if (dragStartX.current === null || zoomed) return;
+          const delta = e.clientX - dragStartX.current;
+          // Dampen edge drag when there is no prev/next image
+          const resisted =
+            (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
+              ? delta * 0.25
+              : delta;
+          setDragOffset(resisted);
+        }}
+        onPointerUp={(e) => finishDrag(e.clientX)}
+        onPointerCancel={(e) => finishDrag(e.clientX)}
       >
         {hasPrev && (
           <button
@@ -230,13 +250,25 @@ export function Lightbox({
           key={item.id}
           src={item.previewUrl ?? item.thumbUrl ?? ""}
           alt={item.filename}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
           onLoad={() => setImgLoading(false)}
           onError={() => setImgLoading(false)}
           onDoubleClick={() => setZoomed((z) => !z)}
-          className={`animate-apple-lightbox max-h-full transition-transform duration-200 select-none ${
+          style={
+            !zoomed
+              ? {
+                  transform: `translateX(${dragOffset}px)`,
+                  transition: isDragging
+                    ? "none"
+                    : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
+                }
+              : undefined
+          }
+          className={`animate-apple-lightbox max-h-full select-none ${
             zoomed
-              ? "max-w-none scale-150 cursor-zoom-out"
-              : "max-w-full object-contain cursor-zoom-in"
+              ? "max-w-none scale-150 cursor-zoom-out transition-transform duration-200"
+              : "max-w-full cursor-grab object-contain active:cursor-grabbing"
           }`}
         />
 
@@ -280,7 +312,7 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 py-3 backdrop-blur-md">
+      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 pt-3 pb-20 backdrop-blur-md sm:pb-3">
         <button
           type="button"
           onClick={handleSaveToPhotos}
