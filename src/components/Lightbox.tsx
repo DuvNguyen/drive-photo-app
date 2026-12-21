@@ -445,9 +445,9 @@ export function Lightbox({
         backdropVisible ? "bg-black" : "bg-black/0"
       }`}
     >
-      {/* Top Bar */}
+      {/* Top Bar (floating overlay so photo can fill 100% screen) */}
       <div
-        className={`relative z-30 flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md transition-opacity duration-200 ${
+        className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-black/75 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md transition-opacity duration-200 ${
           backdropVisible && !chromeHidden
             ? "opacity-100"
             : "pointer-events-none opacity-0"
@@ -599,10 +599,10 @@ export function Lightbox({
         </div>
       </div>
 
-      {/* Main Preview */}
+      {/* Main Preview (full edge-to-edge 100% viewport) */}
       <div
         ref={previewRef}
-        className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none"
+        className="relative flex h-full w-full flex-1 touch-none items-center justify-center overflow-hidden select-none"
         onPointerDown={(e) => {
           didDragOrSwipeRef.current = false;
           if (e.pointerType === "touch") return;
@@ -782,9 +782,9 @@ export function Lightbox({
         )}
       </div>
 
-      {/* Bottom Action Bar (Minimal Apple Photos style) */}
+      {/* Bottom Action Bar (floating overlay) */}
       <div
-        className={`flex items-center justify-between border-t border-white/10 bg-black/85 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md transition-opacity duration-200 ${
+        className={`absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-white/10 bg-black/75 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md transition-opacity duration-200 ${
           backdropVisible && !chromeHidden
             ? "opacity-100"
             : "pointer-events-none opacity-0"
