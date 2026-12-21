@@ -5,8 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FolderPlus,
   Info,
   Loader2,
+  MoreHorizontal,
   Share,
   Trash2,
   X,
@@ -21,6 +23,7 @@ interface LightboxProps {
   onClose: () => void;
   onChangeIndex: (nextIndex: number) => void;
   onDelete?: (id: string) => Promise<void>;
+  onAddToAlbum?: (id: string) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -57,9 +60,11 @@ export function Lightbox({
   onClose,
   onChangeIndex,
   onDelete,
+  onAddToAlbum,
 }: LightboxProps) {
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [sharing, setSharing] = useState(false);
@@ -118,6 +123,7 @@ export function Lightbox({
     if (hasPrev) {
       resetTransform();
       setConfirmDelete(false);
+      setMenuOpen(false);
       onChangeIndex(index - 1);
     }
   }, [hasPrev, index, onChangeIndex, resetTransform]);
@@ -126,6 +132,7 @@ export function Lightbox({
     if (hasNext) {
       resetTransform();
       setConfirmDelete(false);
+      setMenuOpen(false);
       onChangeIndex(index + 1);
     }
   }, [hasNext, index, onChangeIndex, resetTransform]);
@@ -195,7 +202,7 @@ export function Lightbox({
   return (
     <div className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white">
       {/* Top Bar */}
-      <div className="flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md">
+      <div className="relative z-30 flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md">
         <button
           type="button"
           onClick={onClose}
@@ -212,33 +219,99 @@ export function Lightbox({
           <p className="truncate text-[11px] text-white/55">{item.filename}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {!isVideo && (
-            <button
-              type="button"
-              onClick={toggleZoomButton}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
-              aria-label="Phóng to"
-            >
-              {zoomed ? (
-                <ZoomOut className="h-4 w-4" />
-              ) : (
-                <ZoomIn className="h-4 w-4" />
-              )}
-            </button>
-          )}
+        <div className="relative">
           <button
             type="button"
-            onClick={() => setShowInfo((s) => !s)}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
-              showInfo
-                ? "bg-white text-[#1C1B19]"
-                : "bg-white/10 text-white hover:bg-white/20"
-            }`}
-            aria-label="Thông tin"
+            onClick={() => setMenuOpen((m) => !m)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+            aria-label="Tùy chọn"
           >
-            <Info className="h-4 w-4" />
+            <MoreHorizontal className="h-5 w-5" />
           </button>
+
+          {menuOpen && (
+            <div className="animate-apple-pill absolute right-0 mt-2 w-52 overflow-hidden rounded-[16px] border border-white/15 bg-[#1d1d1f]/95 shadow-2xl backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  handleSaveToPhotos();
+                }}
+                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-medium text-white transition hover:bg-white/10"
+              >
+                <span>Lưu vào Ảnh</span>
+                <Share className="h-4 w-4 text-white/70" />
+              </button>
+
+              <a
+                href={`/api/media/${item.id}/download?download=1`}
+                download={item.filename}
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+              >
+                <span>Tải bản gốc</span>
+                <Download className="h-4 w-4 text-white/70" />
+              </a>
+
+              {onAddToAlbum && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onAddToAlbum(item.id);
+                  }}
+                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                >
+                  <span>Thêm vào Album</span>
+                  <FolderPlus className="h-4 w-4 text-white/70" />
+                </button>
+              )}
+
+              {!isVideo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    toggleZoomButton();
+                  }}
+                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                >
+                  <span>{zoomed ? "Thu nhỏ" : "Phóng to"}</span>
+                  {zoomed ? (
+                    <ZoomOut className="h-4 w-4 text-white/70" />
+                  ) : (
+                    <ZoomIn className="h-4 w-4 text-white/70" />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowInfo((s) => !s);
+                }}
+                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+              >
+                <span>Thông tin</span>
+                <Info className="h-4 w-4 text-white/70" />
+              </button>
+
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setConfirmDelete(true);
+                  }}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[13px] font-normal text-white/85 transition hover:bg-white/10"
+                >
+                  <span>Xóa</span>
+                  <Trash2 className="h-4 w-4 text-white/70" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -429,26 +502,30 @@ export function Lightbox({
         )}
       </div>
 
-      {/* Bottom Action Bar */}
-      <div className="flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md">
+      {/* Bottom Action Bar (Minimal Apple Photos style) */}
+      <div className="flex items-center justify-between border-t border-white/10 bg-black/85 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md">
         <button
           type="button"
           onClick={handleSaveToPhotos}
           disabled={sharing}
-          className="flex items-center gap-2 rounded-full bg-[#2997ff] px-4 py-2.5 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-full bg-[#2997ff] px-4 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
         >
           <Share className="h-4 w-4" />
           {sharing ? "Đang chuẩn bị..." : "Lưu vào Ảnh"}
         </button>
 
-        <a
-          href={`/api/media/${item.id}/download?download=1`}
-          download={item.filename}
-          className="flex items-center gap-2 rounded-full bg-white/12 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-white/20 active:scale-95"
+        <button
+          type="button"
+          onClick={() => setShowInfo((s) => !s)}
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+            showInfo
+              ? "bg-white text-[#1d1d1f]"
+              : "bg-white/12 text-white/85 hover:bg-white/20"
+          }`}
+          aria-label="Thông tin"
         >
-          <Download className="h-4 w-4" />
-          Tải bản gốc
-        </a>
+          <Info className="h-4 w-4" />
+        </button>
 
         {onDelete &&
           (confirmDelete ? (
@@ -465,14 +542,14 @@ export function Lightbox({
                     setDeleting(false);
                   }
                 }}
-                className="rounded-full bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1C1B19] transition active:scale-95 disabled:opacity-60"
+                className="rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#1d1d1f] transition active:scale-95 disabled:opacity-60"
               >
                 {deleting ? "Đang xóa..." : "Xác nhận"}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="rounded-full bg-white/12 px-3 py-2.5 text-xs font-medium text-white/80 hover:bg-white/20"
+                className="rounded-full bg-white/12 px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/20"
               >
                 Hủy
               </button>
@@ -481,7 +558,7 @@ export function Lightbox({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
               aria-label="Xóa ảnh"
             >
               <Trash2 className="h-4 w-4" />

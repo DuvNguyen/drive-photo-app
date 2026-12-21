@@ -86,9 +86,25 @@ export function GalleryApp() {
   const [creatingAlbumLoading, setCreatingAlbumLoading] = useState(false);
   const [newAlbumName, setNewAlbumName] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsView, setSettingsView] = useState<"main" | "picker" | "albums">(
-    "main"
+  const [settingsView, setSettingsView] = useState<
+    "main" | "picker" | "albums" | "trash"
+  >("main");
+  const [trashItems, setTrashItems] = useState<
+    Array<{
+      driveFileId: string;
+      name: string;
+      mimeType: string;
+      sizeBytes: number;
+      isFolder: boolean;
+    }>
+  >([]);
+  const [loadingTrash, setLoadingTrash] = useState(false);
+  const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
+  const [confirmPermDeleteId, setConfirmPermDeleteId] = useState<string | null>(
+    null
   );
+  const [moveTargetIds, setMoveTargetIds] = useState<string[] | null>(null);
+  const [movingAlbum, setMovingAlbum] = useState(false);
   const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
   const [editingAlbumName, setEditingAlbumName] = useState("");
   const [confirmDeleteAlbumId, setConfirmDeleteAlbumId] = useState<
@@ -272,6 +288,95 @@ export function GalleryApp() {
       }
     } finally {
       setAlbumBusyId(null);
+    }
+  };
+
+  const openTrashView = async () => {
+    setSettingsView("trash");
+    setConfirmPermDeleteId(null);
+    setLoadingTrash(true);
+    try {
+      const res = await fetch("/api/trash");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        items: Array<{
+          driveFileId: string;
+          name: string;
+          mimeType: string;
+          sizeBytes: number;
+          isFolder: boolean;
+        }>;
+      };
+      setTrashItems(data.items ?? []);
+    } finally {
+      setLoadingTrash(false);
+    }
+  };
+
+  const handleRestoreTrash = async (driveFileId: string) => {
+    if (trashBusyId) return;
+    setTrashBusyId(driveFileId);
+    try {
+      const res = await fetch("/api/trash", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileIds: [driveFileId] }),
+      });
+      if (res.ok) {
+        setTrashItems((prev) =>
+          prev.filter((item) => item.driveFileId !== driveFileId)
+        );
+        await Promise.all([loadInitialState(), fetchMedia(null, false)]);
+      }
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const handlePermanentDeleteTrash = async (driveFileId: string) => {
+    if (trashBusyId) return;
+    setTrashBusyId(driveFileId);
+    try {
+      const res = await fetch("/api/trash", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileIds: [driveFileId] }),
+      });
+      if (res.ok) {
+        setTrashItems((prev) =>
+          prev.filter((item) => item.driveFileId !== driveFileId)
+        );
+        setConfirmPermDeleteId(null);
+      }
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const handleMoveToAlbum = async (targetFolderId: string) => {
+    if (!moveTargetIds || moveTargetIds.length === 0 || movingAlbum) return;
+    setMovingAlbum(true);
+    try {
+      const res = await fetch("/api/media/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: moveTargetIds, targetFolderId }),
+      });
+      if (res.ok) {
+        const movedSet = new Set(moveTargetIds);
+        setItems((prev) =>
+          prev.map((item) =>
+            movedSet.has(item.id)
+              ? { ...item, folderId: targetFolderId }
+              : item
+          )
+        );
+        setMoveTargetIds(null);
+        setSelectionMode(false);
+        setSelectedIds(new Set());
+      }
+    } finally {
+      setMovingAlbum(false);
     }
   };
 
@@ -824,6 +929,15 @@ export function GalleryApp() {
             Lưu
           </button>
 
+          <button
+            type="button"
+            onClick={() => setMoveTargetIds(Array.from(selectedIds))}
+            disabled={selectedIds.size === 0}
+            className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
+          >
+            Album
+          </button>
+
           {confirmBatchDelete ? (
             <button
               type="button"
@@ -935,13 +1049,14 @@ export function GalleryApp() {
                     ? pickerPath[pickerPath.length - 2]?.name
                     : "Cài đặt"}
                 </button>
-              ) : settingsView === "albums" ? (
+              ) : settingsView === "albums" || settingsView === "trash" ? (
                 <button
                   type="button"
                   onClick={() => {
                     setSettingsView("main");
                     setEditingAlbumId(null);
                     setConfirmDeleteAlbumId(null);
+                    setConfirmPermDeleteId(null);
                   }}
                   className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc]"
                 >
@@ -1148,6 +1263,89 @@ export function GalleryApp() {
                       )}
                     </div>
                   </div>
+                ) : settingsView === "trash" ? (
+                  <div className="animate-apple-slide-right space-y-3">
+                    <p className="text-[12px] font-medium text-[#7a7a7a]">
+                      Đã xóa gần đây ({trashItems.length})
+                    </p>
+                    <div className="max-h-64 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                      {loadingTrash ? (
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                          Đang tải thùng rác...
+                        </div>
+                      ) : trashItems.length === 0 ? (
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                          Thùng rác trống
+                        </div>
+                      ) : (
+                        trashItems.map((item) => {
+                          const isBusy = trashBusyId === item.driveFileId;
+                          const isConfirming =
+                            confirmPermDeleteId === item.driveFileId;
+                          return (
+                            <div
+                              key={item.driveFileId}
+                              className="flex items-center justify-between gap-2 px-3 py-2.5"
+                            >
+                              <span className="min-w-0 truncate text-[13px] text-[#1d1d1f]">
+                                {item.name}
+                              </span>
+                              <div className="flex shrink-0 items-center gap-2 text-[12px]">
+                                {isConfirming ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handlePermanentDeleteTrash(
+                                          item.driveFileId
+                                        )
+                                      }
+                                      className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white disabled:opacity-40"
+                                    >
+                                      {isBusy ? "..." : "Xóa hẳn"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmPermDeleteId(null)
+                                      }
+                                      className="text-[#7a7a7a]"
+                                    >
+                                      Hủy
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handleRestoreTrash(item.driveFileId)
+                                      }
+                                      className="font-medium text-[#0066cc] disabled:opacity-40"
+                                    >
+                                      {isBusy ? "..." : "Khôi phục"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        setConfirmPermDeleteId(item.driveFileId)
+                                      }
+                                      className="font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
+                                    >
+                                      Xóa
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <div>
@@ -1210,6 +1408,15 @@ export function GalleryApp() {
                         {folders.length}
                         <ChevronRight className="h-4 w-4" />
                       </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={openTrashView}
+                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                    >
+                      <span className="font-medium">Đã xóa gần đây</span>
+                      <ChevronRight className="h-4 w-4 text-[#7a7a7a]" />
                     </button>
 
                     <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
@@ -1292,6 +1499,58 @@ export function GalleryApp() {
         </div>
       )}
 
+      {/* Apple-style Move to Album Modal */}
+      {moveTargetIds && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => {
+            if (!movingAlbum) setMoveTargetIds(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+          >
+            <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                Thêm {moveTargetIds.length} mục vào Album
+              </p>
+            </div>
+            <div className="max-h-60 divide-y divide-[#f0f0f0] overflow-y-auto">
+              {folders.length === 0 ? (
+                <div className="py-8 text-center text-[13px] text-[#7a7a7a]">
+                  Chưa có album nào
+                </div>
+              ) : (
+                folders.map((folder) => (
+                  <button
+                    key={folder.id}
+                    type="button"
+                    disabled={movingAlbum}
+                    onClick={() => handleMoveToAlbum(folder.driveFolderId)}
+                    className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] text-[#1d1d1f] transition hover:bg-[#f5f5f7] disabled:opacity-40"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                      <span className="truncate">{folder.name}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#7a7a7a]" />
+                  </button>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={movingAlbum}
+              onClick={() => setMoveTargetIds(null)}
+              className="w-full border-t border-[#f0f0f0] py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7]"
+            >
+              Hủy
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Upload Queue Drawer */}
       <UploadQueue
         tasks={uploadTasks}
@@ -1306,6 +1565,7 @@ export function GalleryApp() {
           onClose={() => setLightboxIndex(null)}
           onChangeIndex={setLightboxIndex}
           onDelete={handleDeleteSingle}
+          onAddToAlbum={(id) => setMoveTargetIds([id])}
         />
       )}
     </div>
