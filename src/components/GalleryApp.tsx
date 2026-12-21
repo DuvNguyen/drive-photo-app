@@ -83,8 +83,18 @@ export function GalleryApp() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [creatingAlbum, setCreatingAlbum] = useState(false);
+  const [creatingAlbumLoading, setCreatingAlbumLoading] = useState(false);
   const [newAlbumName, setNewAlbumName] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsView, setSettingsView] = useState<"main" | "picker" | "albums">(
+    "main"
+  );
+  const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
+  const [editingAlbumName, setEditingAlbumName] = useState("");
+  const [confirmDeleteAlbumId, setConfirmDeleteAlbumId] = useState<
+    string | null
+  >(null);
+  const [albumBusyId, setAlbumBusyId] = useState<string | null>(null);
   const [loadingSettings, setLoadingSettings] = useState(false);
   const [savingRoot, setSavingRoot] = useState(false);
   const [rootFolder, setRootFolder] = useState<{
@@ -92,7 +102,6 @@ export function GalleryApp() {
     name: string;
   } | null>(null);
   const [customRootName, setCustomRootName] = useState("drive-photo-app");
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerPath, setPickerPath] = useState<
     Array<{ id: string; name: string }>
   >([{ id: "root", name: "My Drive" }]);
@@ -193,27 +202,84 @@ export function GalleryApp() {
 
   const handleCreateAlbum = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingAlbumLoading) return;
     const trimmed = newAlbumName.trim();
     if (!trimmed) return;
-    const res = await fetch("/api/folders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: trimmed }),
-    });
-    if (res.ok) {
-      const { folder } = (await res.json()) as { folder: FolderItem };
-      setFolders((prev) =>
-        [...prev, folder].sort((a, b) => a.name.localeCompare(b.name))
-      );
-      setActiveFolderId(folder.driveFolderId);
-      setNewAlbumName("");
-      setCreatingAlbum(false);
+    setCreatingAlbumLoading(true);
+    try {
+      const res = await fetch("/api/folders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      if (res.ok) {
+        const { folder } = (await res.json()) as { folder: FolderItem };
+        setFolders((prev) => {
+          const withoutDup = prev.filter((f) => f.id !== folder.id);
+          return [...withoutDup, folder].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+        });
+        setActiveFolderId(folder.driveFolderId);
+        setNewAlbumName("");
+        setCreatingAlbum(false);
+      }
+    } finally {
+      setCreatingAlbumLoading(false);
+    }
+  };
+
+  const handleRenameAlbum = async (id: string) => {
+    const trimmed = editingAlbumName.trim();
+    if (!trimmed || albumBusyId) return;
+    setAlbumBusyId(id);
+    try {
+      const res = await fetch(`/api/folders/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      if (res.ok) {
+        const { folder } = (await res.json()) as { folder: FolderItem };
+        setFolders((prev) =>
+          prev
+            .map((f) => (f.id === id ? folder : f))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
+        setEditingAlbumId(null);
+      }
+    } finally {
+      setAlbumBusyId(null);
+    }
+  };
+
+  const handleDeleteAlbum = async (folder: FolderItem) => {
+    if (albumBusyId) return;
+    setAlbumBusyId(folder.id);
+    try {
+      const res = await fetch(`/api/folders/${folder.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+        setItems((prev) =>
+          prev.filter((item) => item.folderId !== folder.driveFolderId)
+        );
+        if (activeFolderId === folder.driveFolderId) {
+          setActiveFolderId(null);
+        }
+        setConfirmDeleteAlbumId(null);
+      }
+    } finally {
+      setAlbumBusyId(null);
     }
   };
 
   const openSettings = async () => {
     setSettingsOpen(true);
-    setPickerOpen(false);
+    setSettingsView("main");
+    setEditingAlbumId(null);
+    setConfirmDeleteAlbumId(null);
     if (!connected) return;
     setLoadingSettings(true);
     try {
@@ -251,7 +317,7 @@ export function GalleryApp() {
 
   const navigatePickerBack = async () => {
     if (pickerPath.length <= 1) {
-      setPickerOpen(false);
+      setSettingsView("main");
       return;
     }
     const nextPath = pickerPath.slice(0, -1);
@@ -858,7 +924,7 @@ export function GalleryApp() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#f0f0f0] px-4 py-3">
-              {pickerOpen ? (
+              {settingsView === "picker" ? (
                 <button
                   type="button"
                   onClick={navigatePickerBack}
@@ -868,6 +934,19 @@ export function GalleryApp() {
                   {pickerPath.length > 1
                     ? pickerPath[pickerPath.length - 2]?.name
                     : "Cài đặt"}
+                </button>
+              ) : settingsView === "albums" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsView("main");
+                    setEditingAlbumId(null);
+                    setConfirmDeleteAlbumId(null);
+                  }}
+                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Cài đặt
                 </button>
               ) : (
                 <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
@@ -886,7 +965,7 @@ export function GalleryApp() {
 
             <div className="space-y-4 p-4">
               {connected ? (
-                pickerOpen ? (
+                settingsView === "picker" ? (
                   <div
                     key={pickerPath[pickerPath.length - 1]?.id}
                     className="animate-apple-slide-right space-y-3"
@@ -949,6 +1028,126 @@ export function GalleryApp() {
                       </button>
                     )}
                   </div>
+                ) : settingsView === "albums" ? (
+                  <div className="animate-apple-slide-right space-y-3">
+                    <p className="text-[12px] font-medium text-[#7a7a7a]">
+                      Danh sách Album ({folders.length})
+                    </p>
+                    <div className="max-h-64 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                      {folders.length === 0 ? (
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                          Chưa có album nào
+                        </div>
+                      ) : (
+                        folders.map((folder) => {
+                          const isEditing = editingAlbumId === folder.id;
+                          const isConfirmingDelete =
+                            confirmDeleteAlbumId === folder.id;
+                          const isBusy = albumBusyId === folder.id;
+
+                          return (
+                            <div
+                              key={folder.id}
+                              className="flex items-center justify-between gap-2 px-3 py-2.5"
+                            >
+                              {isEditing ? (
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    handleRenameAlbum(folder.id);
+                                  }}
+                                  className="flex w-full items-center gap-1.5"
+                                >
+                                  <input
+                                    type="text"
+                                    value={editingAlbumName}
+                                    onChange={(e) =>
+                                      setEditingAlbumName(e.target.value)
+                                    }
+                                    className="h-8 w-full rounded-lg bg-white px-2.5 text-[13px] text-[#1d1d1f] ring-1 ring-[#e0e0e0] focus:outline-none"
+                                    autoFocus
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={isBusy || !editingAlbumName.trim()}
+                                    className="h-8 shrink-0 rounded-full bg-[#0066cc] px-3 text-[12px] font-medium text-white disabled:opacity-40"
+                                  >
+                                    Lưu
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingAlbumId(null)}
+                                    className="h-8 px-1.5 text-[12px] text-[#7a7a7a]"
+                                  >
+                                    Hủy
+                                  </button>
+                                </form>
+                              ) : (
+                                <>
+                                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-[#1d1d1f]">
+                                    <Folder className="h-4 w-4 shrink-0 text-[#7a7a7a]" />
+                                    <span className="truncate">
+                                      {folder.name}
+                                    </span>
+                                  </span>
+
+                                  <div className="flex shrink-0 items-center gap-2 text-[12px]">
+                                    {isConfirmingDelete ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() =>
+                                            handleDeleteAlbum(folder)
+                                          }
+                                          className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white disabled:opacity-40"
+                                        >
+                                          {isBusy ? "..." : "Xác nhận"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setConfirmDeleteAlbumId(null)
+                                          }
+                                          className="text-[#7a7a7a]"
+                                        >
+                                          Hủy
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setConfirmDeleteAlbumId(null);
+                                            setEditingAlbumId(folder.id);
+                                            setEditingAlbumName(folder.name);
+                                          }}
+                                          className="font-medium text-[#0066cc]"
+                                        >
+                                          Sửa
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingAlbumId(null);
+                                            setConfirmDeleteAlbumId(folder.id);
+                                          }}
+                                          className="font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
+                                        >
+                                          Xóa
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <div>
@@ -958,7 +1157,7 @@ export function GalleryApp() {
                       <button
                         type="button"
                         disabled={loadingSettings}
-                        onClick={() => setPickerOpen(true)}
+                        onClick={() => setSettingsView("picker")}
                         className="mb-2.5 flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -1000,6 +1199,18 @@ export function GalleryApp() {
                         </button>
                       </form>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSettingsView("albums")}
+                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                    >
+                      <span className="font-medium">Quản lý Album</span>
+                      <span className="flex items-center gap-1 text-[12px] text-[#7a7a7a]">
+                        {folders.length}
+                        <ChevronRight className="h-4 w-4" />
+                      </span>
+                    </button>
 
                     <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
                       <span className="truncate text-[#7a7a7a]">
@@ -1071,10 +1282,10 @@ export function GalleryApp() {
               </button>
               <button
                 type="submit"
-                disabled={!newAlbumName.trim()}
+                disabled={creatingAlbumLoading || !newAlbumName.trim()}
                 className="py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-40"
               >
-                Tạo
+                {creatingAlbumLoading ? "Đang tạo..." : "Tạo"}
               </button>
             </div>
           </form>

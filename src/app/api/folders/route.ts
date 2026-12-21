@@ -35,6 +35,38 @@ export async function POST(request: NextRequest) {
 
     const drive = await getDriveClient();
     const rootFolderId = await ensureRootGalleryFolder(drive);
+    const db = getDb();
+
+    // Idempotency check: reuse existing folder with the same name under Root
+    const escapedName = trimmed.replace(/'/g, "\\'");
+    const existingRes = await drive.files.list({
+      q: `name = '${escapedName}' and '${rootFolderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+      fields: "files(id, name)",
+      pageSize: 1,
+    });
+
+    const existingDriveFolder = existingRes.data.files?.[0];
+    if (existingDriveFolder?.id) {
+      const [folder] = await db
+        .insert(folders)
+        .values({
+          driveFolderId: existingDriveFolder.id,
+          name: existingDriveFolder.name || trimmed,
+          parentDriveId: rootFolderId,
+          isRootGallery: false,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: folders.driveFolderId,
+          set: {
+            name: existingDriveFolder.name || trimmed,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      return NextResponse.json({ folder, existed: true });
+    }
 
     const created = await drive.files.create({
       requestBody: {
@@ -52,7 +84,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = getDb();
     const [folder] = await db
       .insert(folders)
       .values({
@@ -62,9 +93,16 @@ export async function POST(request: NextRequest) {
         isRootGallery: false,
         updatedAt: new Date(),
       })
+      .onConflictDoUpdate({
+        target: folders.driveFolderId,
+        set: {
+          name: created.data.name || trimmed,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
 
-    return NextResponse.json({ folder });
+    return NextResponse.json({ folder, existed: false });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to create folder";
