@@ -104,10 +104,26 @@ export function PhotoGrid({
   const dragStartRef = useRef<number | null>(null);
   const dragActionRef = useRef<"select" | "deselect">("select");
   const baseSelectionRef = useRef<Set<string>>(new Set());
-  const didDragRef = useRef(false);
+  const dragSelectActiveRef = useRef(false);
+  const [isDragSelecting, setIsDragSelecting] = useState(false);
+  const selectTapCandidateRef = useRef<{
+    idx: number;
+    id: string;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
+  const dragHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const longPressFiredRef = useRef(false);
+
+  const clearDragHold = () => {
+    if (dragHoldTimerRef.current) {
+      clearTimeout(dragHoldTimerRef.current);
+      dragHoldTimerRef.current = null;
+    }
+  };
 
   const clearLongPress = () => {
     if (longPressTimerRef.current) {
@@ -136,11 +152,16 @@ export function PhotoGrid({
   useEffect(() => {
     const endDrag = () => {
       dragStartRef.current = null;
+      dragSelectActiveRef.current = false;
+      setIsDragSelecting(false);
+      selectTapCandidateRef.current = null;
+      clearDragHold();
       clearLongPress();
     };
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
     return () => {
+      clearDragHold();
       clearLongPress();
       window.removeEventListener("pointerup", endDrag);
       window.removeEventListener("pointercancel", endDrag);
@@ -239,7 +260,9 @@ export function PhotoGrid({
   return (
     <div
       ref={containerRef}
-      className={`w-full ${selectionMode ? "select-none" : ""}`}
+      className={`w-full ${selectionMode ? "select-none" : ""} ${
+        isDragSelecting ? "touch-none" : ""
+      }`}
       onPointerMove={(e) => {
         if (!selectionMode) {
           if (longPressOriginRef.current) {
@@ -251,14 +274,25 @@ export function PhotoGrid({
           }
           return;
         }
+
+        // Before the 160ms hesitation completes, movement means the user wants to scroll
+        if (!dragSelectActiveRef.current) {
+          if (selectTapCandidateRef.current) {
+            const dx = e.clientX - selectTapCandidateRef.current.x;
+            const dy = e.clientY - selectTapCandidateRef.current.y;
+            if (Math.hypot(dx, dy) > 10) {
+              selectTapCandidateRef.current.moved = true;
+              clearDragHold();
+            }
+          }
+          return;
+        }
+
         if (dragStartRef.current === null) return;
         const el = document.elementFromPoint(e.clientX, e.clientY);
         const cell = el?.closest<HTMLElement>("[data-photo-index]");
         if (!cell) return;
         const idx = Number(cell.dataset.photoIndex);
-        if (!Number.isNaN(idx) && idx !== dragStartRef.current) {
-          didDragRef.current = true;
-        }
         if (!Number.isNaN(idx)) {
           applyRange(dragStartRef.current, idx);
         }
@@ -312,10 +346,6 @@ export function PhotoGrid({
                     onPointerDown={(e) => {
                       if (!selectionMode) {
                         longPressFiredRef.current = false;
-                        longPressOriginRef.current = {
-                          x: e.clientX,
-                          y: e.clientY,
-                        };
                         clearLongPress();
                         longPressOriginRef.current = {
                           x: e.clientX,
@@ -331,12 +361,29 @@ export function PhotoGrid({
                         }, 380);
                         return;
                       }
-                      e.preventDefault();
-                      didDragRef.current = false;
+
+                      clearDragHold();
+                      dragSelectActiveRef.current = false;
+                      selectTapCandidateRef.current = {
+                        idx: globalIndex,
+                        id: item.id,
+                        x: e.clientX,
+                        y: e.clientY,
+                        moved: false,
+                      };
                       dragStartRef.current = globalIndex;
                       dragActionRef.current = isSelected ? "deselect" : "select";
                       baseSelectionRef.current = new Set(selectedIds);
-                      applyRange(globalIndex, globalIndex);
+
+                      // Brief 160ms hesitation before locking into drag-select so normal scrolling isn't hijacked
+                      dragHoldTimerRef.current = setTimeout(() => {
+                        dragSelectActiveRef.current = true;
+                        setIsDragSelecting(true);
+                        if (typeof navigator !== "undefined" && navigator.vibrate) {
+                          navigator.vibrate(10);
+                        }
+                        applyRange(globalIndex, globalIndex);
+                      }, 160);
                     }}
                     onClick={() => {
                       if (longPressFiredRef.current) {
@@ -344,16 +391,19 @@ export function PhotoGrid({
                         return;
                       }
                       if (selectionMode) {
-                        if (didDragRef.current) {
-                          didDragRef.current = false;
-                        }
+                        if (dragSelectActiveRef.current) return;
+                        if (selectTapCandidateRef.current?.moved) return;
+                        const next = new Set(selectedIds);
+                        if (next.has(item.id)) next.delete(item.id);
+                        else next.add(item.id);
+                        onSetSelectedIds(next);
                         return;
                       }
                       onOpenItem(globalIndex);
                     }}
                     className={`group relative aspect-square w-full overflow-hidden focus:outline-none ${
                       isSelected ? "bg-transparent" : "bg-[#f5f5f7]"
-                    } ${selectionMode ? "touch-none" : ""}`}
+                    } ${isDragSelecting ? "touch-none" : "touch-pan-y"}`}
                   >
                     {item.thumbUrl ? (
                       <GridThumb
