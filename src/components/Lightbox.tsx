@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   FolderPlus,
   Info,
@@ -65,6 +66,7 @@ export function Lightbox({
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [sharing, setSharing] = useState(false);
@@ -148,6 +150,39 @@ export function Lightbox({
   }, [onClose, goPrev, goNext]);
 
   if (!item) return null;
+
+  const handleCopyImage = async () => {
+    const src = item.previewUrl ?? item.thumbUrl;
+    if (!src || isVideo) return;
+    try {
+      // Pass a Promise<Blob> to ClipboardItem so Safari preserves the user gesture
+      const pngPromise = (async () => {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        ctx.drawImage(bitmap, 0, 0);
+        return await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob(
+            (b) => (b ? resolve(b) : reject(new Error("PNG conversion failed"))),
+            "image/png"
+          );
+        });
+      })();
+
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": pngPromise }),
+      ]);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unsupported or denied
+    }
+  };
 
   const handleSaveToPhotos = async () => {
     setSharing(true);
@@ -239,9 +274,23 @@ export function Lightbox({
                 }}
                 className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-medium text-white transition hover:bg-white/10"
               >
-                <span>Lưu vào Ảnh</span>
+                <span>Chia sẻ / Lưu vào Ảnh</span>
                 <Share className="h-4 w-4 text-white/70" />
               </button>
+
+              {!isVideo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCopyImage();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                >
+                  <span>{copied ? "Đã sao chép" : "Sao chép ảnh"}</span>
+                  <Copy className="h-4 w-4 text-white/70" />
+                </button>
+              )}
 
               <a
                 href={`/api/media/${item.id}/download?download=1`}
@@ -511,8 +560,19 @@ export function Lightbox({
           className="flex items-center gap-2 rounded-full bg-[#2997ff] px-4 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
         >
           <Share className="h-4 w-4" />
-          {sharing ? "Đang chuẩn bị..." : "Lưu vào Ảnh"}
+          {sharing ? "Đang chuẩn bị..." : "Chia sẻ"}
         </button>
+
+        {!isVideo && (
+          <button
+            type="button"
+            onClick={handleCopyImage}
+            className="flex items-center gap-1.5 rounded-full bg-white/12 px-3.5 py-2 text-xs font-medium text-white/90 transition hover:bg-white/20 active:scale-95"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            {copied ? "Đã chép" : "Sao chép"}
+          </button>
+        )}
 
         <button
           type="button"
