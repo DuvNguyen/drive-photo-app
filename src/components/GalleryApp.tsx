@@ -455,14 +455,19 @@ export function GalleryApp() {
         body: JSON.stringify({ ids: moveTargetIds, targetFolderId }),
       });
       if (res.ok) {
+        const data = (await res.json()) as { targetFolderId?: string };
+        const finalFolderId = data.targetFolderId ?? targetFolderId;
         const movedSet = new Set(moveTargetIds);
         setItems((prev) =>
-          prev.map((item) =>
-            movedSet.has(item.id)
-              ? { ...item, folderId: targetFolderId }
-              : item
-          )
+          activeFolderId && activeFolderId !== finalFolderId
+            ? prev.filter((item) => !movedSet.has(item.id))
+            : prev.map((item) =>
+                movedSet.has(item.id)
+                  ? { ...item, folderId: finalFolderId }
+                  : item
+              )
         );
+        folderCacheRef.current.clear();
         setMoveTargetIds(null);
         setSelectionMode(false);
         setSelectedIds(new Set());
@@ -1735,7 +1740,17 @@ export function GalleryApp() {
               </p>
             </div>
             <div className="max-h-60 divide-y divide-[#f0f0f0] overflow-y-auto">
-              {folders.length === 0 ? (
+              {activeFolderId && (
+                <button
+                  type="button"
+                  disabled={movingAlbum}
+                  onClick={() => handleMoveToAlbum("__root__")}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] font-medium text-[#0066cc] transition hover:bg-[#f5f5f7] disabled:opacity-40"
+                >
+                  <span>Gỡ khỏi Album (về Thư viện gốc)</span>
+                </button>
+              )}
+              {folders.length === 0 && !activeFolderId ? (
                 <div className="py-8 text-center text-[13px] text-[#7a7a7a]">
                   Chưa có album nào
                 </div>

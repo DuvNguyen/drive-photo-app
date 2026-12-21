@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mediaItems } from "@/db/schema";
+import { ensureRootGalleryFolder } from "@/lib/drive-sync";
 import { getDriveClient } from "@/lib/google-drive";
 
 export async function POST(request: NextRequest) {
@@ -29,6 +30,10 @@ export async function POST(request: NextRequest) {
     }
 
     const drive = await getDriveClient();
+    const resolvedFolderId =
+      targetFolderId === "__root__"
+        ? await ensureRootGalleryFolder(drive)
+        : targetFolderId;
 
     await Promise.all(
       items.map(async (item) => {
@@ -39,7 +44,7 @@ export async function POST(request: NextRequest) {
         const previousParents = (file.parents ?? []).join(",");
         await drive.files.update({
           fileId: item.driveFileId,
-          addParents: targetFolderId,
+          addParents: resolvedFolderId,
           ...(previousParents ? { removeParents: previousParents } : {}),
           fields: "id, parents",
         });
@@ -48,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     await db
       .update(mediaItems)
-      .set({ folderId: targetFolderId })
+      .set({ folderId: resolvedFolderId })
       .where(
         inArray(
           mediaItems.id,
@@ -56,7 +61,7 @@ export async function POST(request: NextRequest) {
         )
       );
 
-    return NextResponse.json({ moved: items.length });
+    return NextResponse.json({ moved: items.length, targetFolderId: resolvedFolderId });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to move items to album";
