@@ -63,6 +63,7 @@ export function GalleryApp() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -113,6 +114,7 @@ export function GalleryApp() {
         setNextCursor(data.nextCursor);
       } finally {
         setLoadingMore(false);
+        setInitialLoading(false);
       }
     },
     [activeFolderId, searchQuery]
@@ -634,6 +636,7 @@ export function GalleryApp() {
 
         <PhotoGrid
           items={items}
+          initialLoading={initialLoading}
           hasMore={Boolean(nextCursor)}
           loadingMore={loadingMore}
           selectionMode={selectionMode}

@@ -7,6 +7,7 @@ import type { MediaItem } from "@/types/gallery";
 
 interface PhotoGridProps {
   items: MediaItem[];
+  initialLoading?: boolean;
   hasMore: boolean;
   loadingMore: boolean;
   selectionMode: boolean;
@@ -86,6 +87,7 @@ function GridThumb({
 
 export function PhotoGrid({
   items,
+  initialLoading = false,
   hasMore,
   loadingMore,
   selectionMode,
@@ -198,13 +200,23 @@ export function PhotoGrid({
   }, [virtualRows, rows.length, hasMore, loadingMore, onLoadMore]);
 
   if (items.length === 0) {
+    if (initialLoading || loadingMore) {
+      return (
+        <div className="flex min-h-[45vh] items-center justify-center text-[#7a7a7a]">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      );
+    }
+
     return (
-      <div className="mx-auto mt-12 max-w-sm rounded-[18px] border border-[#e0e0e0] bg-[#f5f5f7] p-8 text-center">
+      <div className="mx-auto flex min-h-[45vh] max-w-sm flex-col items-center justify-center px-6 text-center">
         <ImageIcon
-          className="mx-auto mb-3 h-8 w-8 text-[#7a7a7a]"
-          strokeWidth={1.5}
+          className="mb-3 h-9 w-9 text-[#7a7a7a]"
+          strokeWidth={1.25}
         />
-        <p className="text-sm font-medium text-[#1d1d1f]">Chưa có ảnh nào</p>
+        <p className="text-[17px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
+          Chưa có ảnh nào
+        </p>
       </div>
     );
   }
