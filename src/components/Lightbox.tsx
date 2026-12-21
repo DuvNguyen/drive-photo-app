@@ -157,7 +157,7 @@ export function Lightbox({
   return (
     <div className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white">
       {/* Top Bar */}
-      <div className="safe-top flex items-center justify-between bg-[#111110]/80 px-4 py-3 backdrop-blur-md">
+      <div className="flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md">
         <button
           type="button"
           onClick={onClose}
@@ -312,7 +312,7 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 py-3 backdrop-blur-md">
+      <div className="flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md">
         <button
           type="button"
           onClick={handleSaveToPhotos}
