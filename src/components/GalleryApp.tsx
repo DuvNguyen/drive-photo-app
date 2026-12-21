@@ -8,9 +8,12 @@ import {
   Cloud,
   Folder,
   Loader2,
+  MoreHorizontal,
   RefreshCw,
   Search,
   Settings,
+  Share,
+  Trash2,
   X,
 } from "lucide-react";
 import type { FolderItem, MediaItem, UploadTask } from "@/types/gallery";
@@ -1086,51 +1089,46 @@ export function GalleryApp() {
         />
       </main>
 
-      {/* Floating Multi-Select Action Bar */}
+      {/* Floating Apple Photos-style Multi-Select Bar */}
       {selectionMode && (
-        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/95 px-3.5 py-2 backdrop-blur-xl">
-          <span className="px-1.5 whitespace-nowrap text-xs font-medium text-[#1d1d1f]">
-            Đã chọn {selectedIds.size}
-          </span>
+        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-[calc(100%-2rem)] max-w-sm items-center justify-between rounded-full border border-[#e0e0e0] bg-white/92 px-3 py-2 backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setSaveSheetOpen(true)}
             disabled={selectedIds.size === 0}
-            className="h-8 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-xs font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0066cc] text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-35"
+            aria-label="Chia sẻ hoặc lưu"
           >
-            Lưu
+            <Share className="h-4 w-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setMoveTargetIds(Array.from(selectedIds))}
-            disabled={selectedIds.size === 0}
-            className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
-          >
-            Album
-          </button>
+          <span className="whitespace-nowrap text-[13px] font-semibold tracking-[-0.016em] text-[#1d1d1f]">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} mục`
+              : "Chọn mục"}
+          </span>
 
-          <button
-            type="button"
-            onClick={() => setDeleteSheetOpen(true)}
-            disabled={selectedIds.size === 0}
-            className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
-          >
-            Xóa
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMoveTargetIds(Array.from(selectedIds))}
+              disabled={selectedIds.size === 0}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-35"
+              aria-label="Thêm vào Album"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelectionMode(false);
-              setSelectedIds(new Set());
-              setDeleteSheetOpen(false);
-              setSaveSheetOpen(false);
-            }}
-            className="h-8 px-1.5 whitespace-nowrap text-xs font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
-          >
-            Hủy
-          </button>
+            <button
+              type="button"
+              onClick={() => setDeleteSheetOpen(true)}
+              disabled={selectedIds.size === 0}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-35"
+              aria-label="Xóa"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
 
