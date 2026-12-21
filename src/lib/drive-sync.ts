@@ -80,6 +80,116 @@ export async function ensureRootGalleryFolder(
   return rootId;
 }
 
+/** Lists top-level folders in Google Drive My Drive for the Root selector. */
+export async function listDriveTopFolders() {
+  const drive = await getDriveClient();
+  const res = await drive.files.list({
+    q: "mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false",
+    fields: "files(id, name)",
+    orderBy: "name",
+    pageSize: 100,
+  });
+  return (res.data.files ?? []).filter(
+    (f): f is { id: string; name: string } => Boolean(f.id && f.name)
+  );
+}
+
+/** Gets current root folder metadata, auto-creating `drive-photo-app` if missing. */
+export async function getCurrentRootFolder() {
+  const drive = await getDriveClient();
+  const rootId = await ensureRootGalleryFolder(drive);
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(folders)
+    .where(eq(folders.driveFolderId, rootId))
+    .limit(1);
+
+  return {
+    driveFolderId: rootId,
+    name: row?.name ?? ROOT_GALLERY_FOLDER_NAME,
+  };
+}
+
+/**
+ * Switches the root gallery folder by folderName (finds or creates in My Drive)
+ * or by an existing driveFolderId, then resets delta sync token.
+ */
+export async function setRootGalleryFolder(params: {
+  folderName?: string;
+  driveFolderId?: string;
+}) {
+  const drive = await getDriveClient();
+  const db = getDb();
+
+  let targetId = params.driveFolderId?.trim() || "";
+  let targetName = params.folderName?.trim() || "";
+
+  if (targetId) {
+    const { data } = await drive.files.get({
+      fileId: targetId,
+      fields: "id, name, trashed",
+    });
+    if (!data.id || data.trashed) {
+      throw new Error("Thư mục không tồn tại hoặc đã bị xóa trên Drive");
+    }
+    targetId = data.id;
+    targetName = data.name || targetName || ROOT_GALLERY_FOLDER_NAME;
+  } else {
+    const desiredName = targetName || ROOT_GALLERY_FOLDER_NAME;
+    const searchRes = await drive.files.list({
+      q: `name = '${desiredName.replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false`,
+      fields: "files(id, name)",
+      pageSize: 1,
+    });
+    const found = searchRes.data.files?.[0];
+    if (found?.id) {
+      targetId = found.id;
+      targetName = found.name || desiredName;
+    } else {
+      const created = await drive.files.create({
+        requestBody: {
+          name: desiredName,
+          mimeType: "application/vnd.google-apps.folder",
+        },
+        fields: "id, name",
+      });
+      if (!created.data.id) {
+        throw new Error("Không thể tạo thư mục mới trên Google Drive");
+      }
+      targetId = created.data.id;
+      targetName = created.data.name || desiredName;
+    }
+  }
+
+  // Clear previous root flag and reset delta token so next sync indexes the new root
+  await db.update(folders).set({ isRootGallery: false });
+  await db
+    .insert(folders)
+    .values({
+      driveFolderId: targetId,
+      name: targetName,
+      parentDriveId: "root",
+      isRootGallery: true,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: folders.driveFolderId,
+      set: {
+        name: targetName,
+        isRootGallery: true,
+        updatedAt: new Date(),
+      },
+    });
+
+  await db
+    .update(authTokens)
+    .set({ driveChangesPageToken: null, updatedAt: new Date() })
+    .where(eq(authTokens.id, "primary"));
+
+  return { driveFolderId: targetId, name: targetName };
+}
+
 export type DriveFileRecord = drive_v3.Schema$File;
 
 function parseTakenAt(file: DriveFileRecord): Date {

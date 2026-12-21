@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Check,
   Cloud,
   RefreshCw,
   Search,
+  Settings,
   X,
 } from "lucide-react";
 import type { FolderItem, MediaItem, UploadTask } from "@/types/gallery";
@@ -79,6 +81,17 @@ export function GalleryApp() {
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [creatingAlbum, setCreatingAlbum] = useState(false);
   const [newAlbumName, setNewAlbumName] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [loadingSettings, setLoadingSettings] = useState(false);
+  const [savingRoot, setSavingRoot] = useState(false);
+  const [rootFolder, setRootFolder] = useState<{
+    driveFolderId: string;
+    name: string;
+  } | null>(null);
+  const [driveTopFolders, setDriveTopFolders] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
+  const [customRootName, setCustomRootName] = useState("drive-photo-app");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -187,6 +200,51 @@ export function GalleryApp() {
       setActiveFolderId(folder.driveFolderId);
       setNewAlbumName("");
       setCreatingAlbum(false);
+    }
+  };
+
+  const openSettings = async () => {
+    setSettingsOpen(true);
+    if (!connected) return;
+    setLoadingSettings(true);
+    try {
+      const res = await fetch("/api/settings/root");
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        root: { driveFolderId: string; name: string };
+        availableFolders: Array<{ id: string; name: string }>;
+      };
+      setRootFolder(data.root);
+      setCustomRootName(data.root.name);
+      setDriveTopFolders(data.availableFolders ?? []);
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  const handleSaveRoot = async (payload: {
+    folderName?: string;
+    driveFolderId?: string;
+  }) => {
+    if (savingRoot) return;
+    setSavingRoot(true);
+    try {
+      const res = await fetch("/api/settings/root", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return;
+      const { root } = (await res.json()) as {
+        root: { driveFolderId: string; name: string };
+      };
+      setRootFolder(root);
+      setCustomRootName(root.name);
+      setActiveFolderId(null);
+      setSettingsOpen(false);
+      await handleSync();
+    } finally {
+      setSavingRoot(false);
     }
   };
 
@@ -451,6 +509,15 @@ export function GalleryApp() {
               <RefreshCw
                 className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
               />
+            </button>
+
+            <button
+              type="button"
+              onClick={openSettings}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95"
+              aria-label="Cài đặt"
+            >
+              <Settings className="h-3.5 w-3.5" />
             </button>
 
             <button
@@ -747,6 +814,122 @@ export function GalleryApp() {
             >
               Hủy
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Apple-style Settings Modal (Root Folder & Account) */}
+      {settingsOpen && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-24 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => {
+            if (!savingRoot) setSettingsOpen(false);
+          }}
+        >
+          <div
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#f0f0f0] px-4 py-3">
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                Cài đặt
+              </span>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f5f5f7] text-[#7a7a7a] hover:text-[#1d1d1f]"
+                aria-label="Đóng"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-4">
+              {connected ? (
+                <>
+                  <div>
+                    <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
+                      Thư mục gốc (Root) trên Google Drive
+                    </p>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (customRootName.trim()) {
+                          handleSaveRoot({ folderName: customRootName.trim() });
+                        }
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={customRootName}
+                        onChange={(e) => setCustomRootName(e.target.value)}
+                        placeholder="drive-photo-app"
+                        className="h-9 w-full rounded-[11px] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingRoot || !customRootName.trim()}
+                        className="h-9 shrink-0 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                      >
+                        {savingRoot ? "Đang lưu..." : "Lưu"}
+                      </button>
+                    </form>
+                  </div>
+
+                  {!loadingSettings && driveTopFolders.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
+                        Hoặc chọn thư mục có sẵn
+                      </p>
+                      <div className="max-h-40 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                        {driveTopFolders.map((folder) => {
+                          const isCurrent =
+                            rootFolder?.driveFolderId === folder.id;
+                          return (
+                            <button
+                              key={folder.id}
+                              type="button"
+                              disabled={savingRoot}
+                              onClick={() =>
+                                handleSaveRoot({ driveFolderId: folder.id })
+                              }
+                              className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                            >
+                              <span className="truncate">{folder.name}</span>
+                              {isCurrent && (
+                                <Check className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
+                    <span className="truncate text-[#7a7a7a]">
+                      {accountEmail}
+                    </span>
+                    <a
+                      href="/api/auth/google"
+                      className="shrink-0 font-medium text-[#0066cc] hover:underline"
+                    >
+                      Cấp quyền lại
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <div className="py-4 text-center">
+                  <a
+                    href="/api/auth/google"
+                    className="inline-block rounded-full bg-[#0066cc] px-5 py-2 text-[13px] font-medium text-white"
+                  >
+                    Kết nối Google Drive
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
