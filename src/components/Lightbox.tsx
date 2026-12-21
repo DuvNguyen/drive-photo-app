@@ -758,7 +758,7 @@ export function Lightbox({
         )}
 
         {showInfo && !chromeHidden && (
-          <div className="animate-apple-pill absolute right-4 bottom-4 left-4 z-30 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
+          <div className="animate-apple-pill absolute right-4 bottom-24 left-4 z-30 mx-auto mb-[env(safe-area-inset-bottom)] max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
             <p className="truncate text-sm font-semibold">{item.filename}</p>
             <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#78756E]">
               <span>Ngày chụp</span>
