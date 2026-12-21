@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
 
     const existing = await db
       .select({
+        id: mediaItems.id,
         filename: mediaItems.filename,
         sizeBytes: mediaItems.sizeBytes,
         md5Checksum: mediaItems.md5Checksum,

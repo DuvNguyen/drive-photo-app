@@ -109,7 +109,9 @@ export function GalleryApp() {
     allFiles: File[];
     uniqueFiles: File[];
     duplicateFiles: File[];
+    existingIds: string[];
   } | null>(null);
+  const [overwritingDupes, setOverwritingDupes] = useState(false);
   const [editingAlbumId, setEditingAlbumId] = useState<string | null>(null);
   const [editingAlbumName, setEditingAlbumName] = useState("");
   const [confirmDeleteAlbumId, setConfirmDeleteAlbumId] = useState<
@@ -575,6 +577,7 @@ export function GalleryApp() {
     if (fileInputRef.current) fileInputRef.current.value = "";
 
     let existingNames = new Set<string>();
+    let existingIds: string[] = [];
     try {
       const checkRes = await fetch("/api/upload/check", {
         method: "POST",
@@ -585,11 +588,12 @@ export function GalleryApp() {
       });
       if (checkRes.ok) {
         const { duplicates } = (await checkRes.json()) as {
-          duplicates: Array<{ filename: string; sizeBytes: number }>;
+          duplicates: Array<{ id: string; filename: string; sizeBytes: number }>;
         };
         existingNames = new Set(
           duplicates.map((d) => d.filename.toLowerCase())
         );
+        existingIds = duplicates.map((d) => d.id);
       }
     } catch {
       // Proceed if check fails
@@ -607,6 +611,7 @@ export function GalleryApp() {
         allFiles: files,
         uniqueFiles,
         duplicateFiles,
+        existingIds,
       });
       return;
     }
@@ -1626,12 +1631,13 @@ export function GalleryApp() {
               {duplicatePrompt.uniqueFiles.length > 0 && (
                 <button
                   type="button"
+                  disabled={overwritingDupes}
                   onClick={() => {
                     const next = duplicatePrompt.uniqueFiles;
                     setDuplicatePrompt(null);
                     startUploadBatch(next);
                   }}
-                  className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7]"
+                  className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
                 >
                   Chỉ tải {duplicatePrompt.uniqueFiles.length} ảnh mới
                 </button>
@@ -1639,21 +1645,54 @@ export function GalleryApp() {
 
               <button
                 type="button"
+                disabled={overwritingDupes}
+                onClick={async () => {
+                  const { allFiles, existingIds } = duplicatePrompt;
+                  setOverwritingDupes(true);
+                  try {
+                    if (existingIds.length > 0) {
+                      await fetch("/api/media/delete", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ ids: existingIds }),
+                      });
+                      const deletedSet = new Set(existingIds);
+                      setItems((prev) =>
+                        prev.filter((item) => !deletedSet.has(item.id))
+                      );
+                    }
+                    setDuplicatePrompt(null);
+                    await startUploadBatch(allFiles);
+                  } finally {
+                    setOverwritingDupes(false);
+                  }
+                }}
+                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+              >
+                {overwritingDupes
+                  ? "Đang thay thế bản cũ..."
+                  : "Ghi đè ảnh trùng (thay bản cũ)"}
+              </button>
+
+              <button
+                type="button"
+                disabled={overwritingDupes}
                 onClick={() => {
                   const next = duplicatePrompt.allFiles;
                   setDuplicatePrompt(null);
                   startUploadBatch(next);
                 }}
-                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7]"
+                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
-                Vẫn tải tất cả ({duplicatePrompt.allFiles.length})
+                Vẫn tải tất cả (giữ cả 2)
               </button>
             </div>
 
             <button
               type="button"
+              disabled={overwritingDupes}
               onClick={() => setDuplicatePrompt(null)}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7]"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
             >
               Hủy
             </button>
