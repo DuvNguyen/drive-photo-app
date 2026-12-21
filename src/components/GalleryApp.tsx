@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CheckSquare,
   Cloud,
-  Download,
-  FolderPlus,
-  Plus,
   RefreshCw,
   Search,
   X,
@@ -73,7 +69,11 @@ export function GalleryApp() {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [saveSheetOpen, setSaveSheetOpen] = useState(false);
+  const [savingToPhotos, setSavingToPhotos] = useState(false);
   const [zipping, setZipping] = useState(false);
+  const [deletingBatch, setDeletingBatch] = useState(false);
+  const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [creatingAlbum, setCreatingAlbum] = useState(false);
@@ -318,15 +318,6 @@ export function GalleryApp() {
     }
   };
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
   const handleBatchZip = async () => {
     if (selectedIds.size === 0 || zipping) return;
     setZipping(true);
@@ -344,52 +335,119 @@ export function GalleryApp() {
       a.download = `photos-${Date.now()}.zip`;
       a.click();
       URL.revokeObjectURL(url);
+      setSaveSheetOpen(false);
     } finally {
       setZipping(false);
     }
   };
 
+  const handleBatchSaveToPhotos = async () => {
+    if (selectedIds.size === 0 || savingToPhotos) return;
+    setSavingToPhotos(true);
+    try {
+      const selectedItems = items.filter((item) => selectedIds.has(item.id));
+      const files = await Promise.all(
+        selectedItems.map(async (item) => {
+          const res = await fetch(`/api/media/${item.id}/download`);
+          if (!res.ok) throw new Error("Tải ảnh thất bại");
+          const blob = await res.blob();
+          return new File([blob], item.filename, { type: item.mimeType });
+        })
+      );
+
+      if (navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files });
+      } else {
+        for (const file of files) {
+          const url = URL.createObjectURL(file);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = file.name;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+      }
+      setSaveSheetOpen(false);
+    } catch {
+      // User cancelled share sheet or download interrupted
+    } finally {
+      setSavingToPhotos(false);
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedIds.size === 0 || deletingBatch) return;
+    setDeletingBatch(true);
+    try {
+      const idsToDelete = Array.from(selectedIds);
+      const res = await fetch("/api/media/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: idsToDelete }),
+      });
+      if (!res.ok) return;
+      const deletedSet = new Set(idsToDelete);
+      setItems((prev) => prev.filter((item) => !deletedSet.has(item.id)));
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+      setConfirmBatchDelete(false);
+    } finally {
+      setDeletingBatch(false);
+    }
+  };
+
+  const handleDeleteSingle = async (id: string) => {
+    const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
+    if (!res.ok) return;
+    setItems((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      if (next.length === 0) {
+        setLightboxIndex(null);
+      } else if (lightboxIndex !== null && lightboxIndex >= next.length) {
+        setLightboxIndex(next.length - 1);
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F6F2] pb-24 text-[#1C1B19]">
       {/* Sticky Apple Photos-style Header */}
-      <header className="safe-top sticky top-0 z-30 border-b border-[#E6E4DD]/80 bg-[#F7F6F2]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <div>
+      <header className="safe-top sticky top-0 z-30 border-b border-[#E6E4DD]/80 bg-[#F7F6F2]/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
+          <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight text-[#1C1B19]">
               Thư viện
             </h1>
             {accountEmail && (
-              <p className="text-[11px] text-[#78756E]">
-                {accountEmail}{" "}
-                <a
-                  href="/api/auth/google"
-                  className="underline underline-offset-2 hover:text-[#1C1B19]"
-                >
-                  · Cấp quyền lại
-                </a>
-              </p>
+              <a
+                href="/api/auth/google"
+                className="block truncate text-[11px] text-[#78756E] hover:text-[#1C1B19]"
+              >
+                {accountEmail}
+              </a>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSearchOpen((s) => !s)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95"
               aria-label="Tìm kiếm"
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-3.5 w-3.5" />
             </button>
 
             <button
               type="button"
               onClick={handleSync}
               disabled={syncing || !connected}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95 disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95 disabled:opacity-40"
               aria-label="Đồng bộ Drive"
             >
               <RefreshCw
-                className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
               />
             </button>
 
@@ -398,14 +456,14 @@ export function GalleryApp() {
               onClick={() => {
                 setSelectionMode((m) => !m);
                 setSelectedIds(new Set());
+                setConfirmBatchDelete(false);
               }}
-              className={`flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition active:scale-95 ${
+              className={`h-8 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition active:scale-95 ${
                 selectionMode
                   ? "border-[#1C1B19] bg-[#1C1B19] text-white"
                   : "border-[#E6E4DD] bg-white text-[#1C1B19]"
               }`}
             >
-              <CheckSquare className="h-3.5 w-3.5" />
               {selectionMode ? "Xong" : "Chọn"}
             </button>
 
@@ -413,9 +471,8 @@ export function GalleryApp() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={!connected}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-[#1C1B19] px-4 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
             >
-              <Plus className="h-4 w-4" />
               Tải lên
             </button>
           </div>
@@ -510,10 +567,9 @@ export function GalleryApp() {
               <button
                 type="button"
                 onClick={() => setCreatingAlbum(true)}
-                className="flex shrink-0 items-center gap-1 rounded-full border border-dashed border-[#D2CFC6] bg-white/70 px-3 py-1.5 text-xs font-medium text-[#78756E] transition hover:border-[#1C1B19] hover:text-[#1C1B19]"
+                className="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[#D2CFC6] bg-white/70 px-3.5 py-1.5 text-xs font-medium text-[#78756E] transition hover:border-[#1C1B19] hover:text-[#1C1B19]"
               >
-                <FolderPlus className="h-3.5 w-3.5" />
-                Album mới
+                + Album mới
               </button>
             )}
           </div>
@@ -585,36 +641,110 @@ export function GalleryApp() {
           onLoadMore={() => {
             if (nextCursor && !loadingMore) fetchMedia(nextCursor, true);
           }}
-          onToggleSelect={toggleSelect}
+          onSetSelectedIds={setSelectedIds}
           onOpenItem={(idx) => setLightboxIndex(idx)}
         />
       </main>
 
       {/* Floating Multi-Select Action Bar */}
       {selectionMode && (
-        <div className="safe-bottom fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit items-center gap-3 rounded-full border border-[#E6E4DD] bg-white/95 px-5 py-2.5 shadow-lg backdrop-blur-xl">
-          <span className="text-xs font-medium text-[#1C1B19]">
+        <div className="fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#E6E4DD] bg-white/95 px-3.5 py-2 shadow-lg backdrop-blur-xl">
+          <span className="px-1.5 whitespace-nowrap text-xs font-medium text-[#1C1B19]">
             Đã chọn {selectedIds.size}
           </span>
           <button
             type="button"
-            onClick={handleBatchZip}
-            disabled={selectedIds.size === 0 || zipping}
-            className="flex items-center gap-1.5 rounded-full bg-[#1C1B19] px-4 py-1.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+            onClick={() => setSaveSheetOpen(true)}
+            disabled={selectedIds.size === 0}
+            className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-4 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
           >
-            <Download className="h-3.5 w-3.5" />
-            {zipping ? "Đang nén..." : "Tải ZIP"}
+            Lưu
           </button>
+
+          {confirmBatchDelete ? (
+            <button
+              type="button"
+              onClick={handleBatchDelete}
+              disabled={deletingBatch}
+              className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+            >
+              {deletingBatch ? "Đang xóa..." : "Xác nhận"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmBatchDelete(true)}
+              disabled={selectedIds.size === 0}
+              className="h-8 whitespace-nowrap rounded-full border border-[#E6E4DD] bg-[#F7F6F2] px-3.5 text-xs font-medium text-[#1C1B19] transition hover:bg-[#ECEAE4] active:scale-95 disabled:opacity-40"
+            >
+              Xóa
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
               setSelectionMode(false);
               setSelectedIds(new Set());
+              setConfirmBatchDelete(false);
+              setSaveSheetOpen(false);
             }}
-            className="text-xs font-medium text-[#78756E] hover:text-[#1C1B19]"
+            className="h-8 px-1.5 whitespace-nowrap text-xs font-medium text-[#78756E] hover:text-[#1C1B19]"
           >
             Hủy
           </button>
+        </div>
+      )}
+
+      {/* Apple-style Action Sheet for Save options */}
+      {saveSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-3 backdrop-blur-xs sm:items-center"
+          onClick={() => {
+            if (!savingToPhotos && !zipping) setSaveSheetOpen(false);
+          }}
+        >
+          <div
+            className="mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="overflow-hidden rounded-3xl border border-[#E6E4DD] bg-white/95 shadow-xl backdrop-blur-xl">
+              <div className="border-b border-[#E6E4DD] px-4 py-3 text-center">
+                <p className="text-xs font-medium text-[#78756E]">
+                  Lưu {selectedIds.size} mục đã chọn
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleBatchSaveToPhotos}
+                disabled={savingToPhotos || zipping}
+                className="flex w-full items-center justify-center border-b border-[#E6E4DD] px-4 py-3.5 text-sm font-semibold text-[#1C1B19] transition active:bg-[#F7F6F2] disabled:opacity-50"
+              >
+                {savingToPhotos
+                  ? `Đang chuẩn bị ${selectedIds.size} mục...`
+                  : "Lưu vào Ảnh"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBatchZip}
+                disabled={savingToPhotos || zipping}
+                className="flex w-full items-center justify-center px-4 py-3.5 text-sm font-normal text-[#1C1B19] transition active:bg-[#F7F6F2] disabled:opacity-50"
+              >
+                {zipping ? "Đang nén ZIP..." : "Tải file ZIP"}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSaveSheetOpen(false)}
+              disabled={savingToPhotos || zipping}
+              className="w-full rounded-3xl border border-[#E6E4DD] bg-white/95 py-3.5 text-sm font-semibold text-[#1C1B19] shadow-lg backdrop-blur-xl transition active:bg-[#F7F6F2] disabled:opacity-50"
+            >
+              Hủy
+            </button>
+          </div>
         </div>
       )}
 
@@ -631,6 +761,7 @@ export function GalleryApp() {
           index={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
           onChangeIndex={setLightboxIndex}
+          onDelete={handleDeleteSingle}
         />
       )}
     </div>

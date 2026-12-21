@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { mediaItems } from "@/db/schema";
 import { getR2MediaUrl, isR2Configured } from "@/lib/r2";
 
-const DEFAULT_LIMIT = 60;
+const DEFAULT_LIMIT = 36;
 const MAX_LIMIT = 150;
 
 export async function GET(request: NextRequest) {

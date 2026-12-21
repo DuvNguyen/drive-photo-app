@@ -22,8 +22,30 @@ export const metadata: Metadata = {
     title: "Photos",
   },
   icons: {
-    icon: "/icon.svg",
-    apple: "/icon.svg",
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "Photos",
+    description: "Thư viện ảnh đồng bộ Google Drive",
+    type: "website",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Photos",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Photos",
+    description: "Thư viện ảnh đồng bộ Google Drive",
+    images: ["/og-image.png"],
   },
 };
 

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { drive_v3 } from "googleapis";
 import { getDb } from "@/db";
 import { authTokens, folders, mediaItems } from "@/db/schema";
@@ -236,6 +236,52 @@ export async function removeIndexedFile(driveFileId: string) {
 
   await db.delete(mediaItems).where(eq(mediaItems.driveFileId, driveFileId));
   return true;
+}
+
+/** Moves files to Google Drive Trash and removes them from S3/R2 and Neon. */
+export async function deleteMediaByIds(ids: string[]): Promise<number> {
+  if (ids.length === 0) return 0;
+  const db = getDb();
+  const items = await db
+    .select()
+    .from(mediaItems)
+    .where(inArray(mediaItems.id, ids));
+
+  if (items.length === 0) return 0;
+
+  const drive = await getDriveClient();
+  const r2Enabled = isR2Configured();
+
+  await Promise.all(
+    items.map(async (item) => {
+      // Move to Google Drive Trash (safer than permanent delete; ignore 404 if already gone)
+      await drive.files
+        .update({
+          fileId: item.driveFileId,
+          requestBody: { trashed: true },
+        })
+        .catch(() => {});
+
+      if (r2Enabled) {
+        await Promise.all([
+          item.r2ThumbKey
+            ? deleteFromR2(item.r2ThumbKey).catch(() => {})
+            : Promise.resolve(),
+          item.r2PreviewKey
+            ? deleteFromR2(item.r2PreviewKey).catch(() => {})
+            : Promise.resolve(),
+        ]);
+      }
+    })
+  );
+
+  await db.delete(mediaItems).where(
+    inArray(
+      mediaItems.id,
+      items.map((i) => i.id)
+    )
+  );
+  return items.length;
 }
 
 /**

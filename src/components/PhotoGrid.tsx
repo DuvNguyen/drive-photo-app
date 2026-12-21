@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { Check, Film, Image as ImageIcon } from "lucide-react";
+import { Check, Film, Image as ImageIcon, Loader2 } from "lucide-react";
 import type { MediaItem } from "@/types/gallery";
 
 interface PhotoGridProps {
@@ -12,15 +12,76 @@ interface PhotoGridProps {
   selectionMode: boolean;
   selectedIds: Set<string>;
   onLoadMore: () => void;
-  onToggleSelect: (id: string) => void;
+  onSetSelectedIds: (next: Set<string>) => void;
   onOpenItem: (index: number) => void;
 }
+
+type VirtualRow =
+  | { type: "header"; key: string; label: string }
+  | {
+      type: "photos";
+      key: string;
+      cells: Array<{ item: MediaItem; globalIndex: number }>;
+    };
 
 function getColumnCount(width: number): number {
   if (width >= 1280) return 6;
   if (width >= 1024) return 5;
   if (width >= 640) return 4;
   return 3;
+}
+
+function formatDateHeading(iso: string): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const toDayKey = (d: Date) =>
+    `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+  if (toDayKey(date) === toDayKey(now)) return "Hôm nay";
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (toDayKey(date) === toDayKey(yesterday)) return "Hôm qua";
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function getDayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function GridThumb({
+  src,
+  alt,
+  isSelected,
+}: {
+  src: string;
+  alt: string;
+  isSelected: boolean;
+}) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onDragStart={(e) => e.preventDefault()}
+      onLoad={() => setLoaded(true)}
+      className={`pointer-events-none h-full w-full object-cover select-none transition-all duration-200 ${
+        loaded ? "opacity-100" : "opacity-0"
+      } ${isSelected ? "scale-[0.88] rounded-xl" : "group-active:scale-95"}`}
+    />
+  );
 }
 
 export function PhotoGrid({
@@ -30,12 +91,44 @@ export function PhotoGrid({
   selectionMode,
   selectedIds,
   onLoadMore,
-  onToggleSelect,
+  onSetSelectedIds,
   onOpenItem,
 }: PhotoGridProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(3);
   const [rowHeight, setRowHeight] = useState(130);
+  const dragStartRef = useRef<number | null>(null);
+  const dragActionRef = useRef<"select" | "deselect">("select");
+  const baseSelectionRef = useRef<Set<string>>(new Set());
+  const didDragRef = useRef(false);
+
+  const applyRange = (startIdx: number, endIdx: number) => {
+    const low = Math.min(startIdx, endIdx);
+    const high = Math.max(startIdx, endIdx);
+    const next = new Set(baseSelectionRef.current);
+    for (let i = low; i <= high; i++) {
+      const target = items[i];
+      if (!target) continue;
+      if (dragActionRef.current === "select") {
+        next.add(target.id);
+      } else {
+        next.delete(target.id);
+      }
+    }
+    onSetSelectedIds(next);
+  };
+
+  useEffect(() => {
+    const endDrag = () => {
+      dragStartRef.current = null;
+    };
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    return () => {
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+    };
+  }, []);
 
   useEffect(() => {
     const updateLayout = () => {
@@ -52,11 +145,45 @@ export function PhotoGrid({
     return () => window.removeEventListener("resize", updateLayout);
   }, []);
 
-  const rowCount = Math.ceil(items.length / cols);
+  const rows = useMemo<VirtualRow[]>(() => {
+    const grouped: VirtualRow[] = [];
+    let currentDayKey = "";
+    let currentBucket: Array<{ item: MediaItem; globalIndex: number }> = [];
+
+    const flushBucket = () => {
+      for (let i = 0; i < currentBucket.length; i += cols) {
+        const slice = currentBucket.slice(i, i + cols);
+        grouped.push({
+          type: "photos",
+          key: `${currentDayKey}-row-${i}`,
+          cells: slice,
+        });
+      }
+      currentBucket = [];
+    };
+
+    items.forEach((item, idx) => {
+      const iso = item.takenAt ?? item.createdAt;
+      const dayKey = getDayKey(iso);
+      if (dayKey !== currentDayKey) {
+        flushBucket();
+        currentDayKey = dayKey;
+        grouped.push({
+          type: "header",
+          key: `header-${dayKey}`,
+          label: formatDateHeading(iso),
+        });
+      }
+      currentBucket.push({ item, globalIndex: idx });
+    });
+
+    flushBucket();
+    return grouped;
+  }, [items, cols]);
 
   const virtualizer = useWindowVirtualizer({
-    count: rowCount,
-    estimateSize: () => rowHeight,
+    count: rows.length,
+    estimateSize: (i) => (rows[i]?.type === "header" ? 38 : rowHeight),
     overscan: 5,
   });
 
@@ -65,41 +192,76 @@ export function PhotoGrid({
   useEffect(() => {
     const lastRow = virtualRows[virtualRows.length - 1];
     if (!lastRow) return;
-    if (lastRow.index >= rowCount - 2 && hasMore && !loadingMore) {
+    if (lastRow.index >= rows.length - 2 && hasMore && !loadingMore) {
       onLoadMore();
     }
-  }, [virtualRows, rowCount, hasMore, loadingMore, onLoadMore]);
+  }, [virtualRows, rows.length, hasMore, loadingMore, onLoadMore]);
 
   if (items.length === 0) {
     return (
       <div className="mx-auto mt-12 max-w-sm rounded-3xl border border-[#E6E4DD] bg-white p-8 text-center shadow-xs">
-        <ImageIcon className="mx-auto mb-3 h-8 w-8 text-[#78756E]" strokeWidth={1.5} />
+        <ImageIcon
+          className="mx-auto mb-3 h-8 w-8 text-[#78756E]"
+          strokeWidth={1.5}
+        />
         <p className="text-sm font-medium text-[#1C1B19]">Chưa có ảnh nào</p>
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className="w-full">
+    <div
+      ref={containerRef}
+      className={`w-full ${selectionMode ? "select-none" : ""}`}
+      onPointerMove={(e) => {
+        if (!selectionMode || dragStartRef.current === null) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = el?.closest<HTMLElement>("[data-photo-index]");
+        if (!cell) return;
+        const idx = Number(cell.dataset.photoIndex);
+        if (!Number.isNaN(idx) && idx !== dragStartRef.current) {
+          didDragRef.current = true;
+        }
+        if (!Number.isNaN(idx)) {
+          applyRange(dragStartRef.current, idx);
+        }
+      }}
+    >
       <div
         className="relative w-full"
         style={{ height: `${virtualizer.getTotalSize()}px` }}
       >
         {virtualRows.map((virtualRow) => {
-          const startIndex = virtualRow.index * cols;
-          const rowItems = items.slice(startIndex, startIndex + cols);
+          const row = rows[virtualRow.index];
+          if (!row) return null;
+
+          if (row.type === "header") {
+            return (
+              <div
+                key={row.key}
+                className="absolute top-0 left-0 flex w-full items-end px-3 pb-1.5 sm:px-0"
+                style={{
+                  height: "38px",
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                <span className="text-xs font-medium text-[#78756E]">
+                  {row.label}
+                </span>
+              </div>
+            );
+          }
 
           return (
             <div
-              key={virtualRow.key}
+              key={row.key}
               className="absolute top-0 left-0 grid w-full gap-[3px]"
               style={{
                 gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
                 transform: `translateY(${virtualRow.start}px)`,
               }}
             >
-              {rowItems.map((item, offset) => {
-                const itemIndex = startIndex + offset;
+              {row.cells.map(({ item, globalIndex }) => {
                 const isSelected = selectedIds.has(item.id);
                 const isVideo = item.mimeType.startsWith("video/");
 
@@ -107,22 +269,34 @@ export function PhotoGrid({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() =>
-                      selectionMode
-                        ? onToggleSelect(item.id)
-                        : onOpenItem(itemIndex)
-                    }
-                    className="group relative aspect-square w-full overflow-hidden bg-[#ECEAE4] focus:outline-none"
+                    data-photo-index={globalIndex}
+                    onPointerDown={(e) => {
+                      if (!selectionMode) return;
+                      e.preventDefault();
+                      didDragRef.current = false;
+                      dragStartRef.current = globalIndex;
+                      dragActionRef.current = isSelected ? "deselect" : "select";
+                      baseSelectionRef.current = new Set(selectedIds);
+                      applyRange(globalIndex, globalIndex);
+                    }}
+                    onClick={() => {
+                      if (selectionMode) {
+                        if (didDragRef.current) {
+                          didDragRef.current = false;
+                        }
+                        return;
+                      }
+                      onOpenItem(globalIndex);
+                    }}
+                    className={`group relative aspect-square w-full overflow-hidden focus:outline-none ${
+                      isSelected ? "bg-transparent" : "bg-[#ECEAE4]"
+                    } ${selectionMode ? "touch-none" : ""}`}
                   >
                     {item.thumbUrl ? (
-                      <img
+                      <GridThumb
                         src={item.thumbUrl}
                         alt={item.filename}
-                        loading="lazy"
-                        decoding="async"
-                        className={`h-full w-full object-cover transition-transform duration-200 ${
-                          isSelected ? "scale-[0.88] rounded-xl" : "group-active:scale-95"
-                        }`}
+                        isSelected={isSelected}
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-[#78756E]">
@@ -155,6 +329,12 @@ export function PhotoGrid({
           );
         })}
       </div>
+
+      {loadingMore && (
+        <div className="flex items-center justify-center py-6 text-[#78756E]">
+          <Loader2 className="h-5 w-5 animate-spin" />
+        </div>
+      )}
     </div>
   );
 }

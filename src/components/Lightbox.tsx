@@ -8,6 +8,7 @@ import {
   Info,
   Loader2,
   Share,
+  Trash2,
   X,
   ZoomIn,
   ZoomOut,
@@ -19,6 +20,7 @@ interface LightboxProps {
   index: number;
   onClose: () => void;
   onChangeIndex: (nextIndex: number) => void;
+  onDelete?: (id: string) => Promise<void>;
 }
 
 function formatBytes(bytes: number): string {
@@ -44,21 +46,47 @@ export function Lightbox({
   index,
   onClose,
   onChangeIndex,
+  onDelete,
 }: LightboxProps) {
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [imgLoading, setImgLoading] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [imgLoading, setImgLoading] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const touchStartX = useRef<number | null>(null);
 
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
 
+  // Preload adjacent preview images so Next/Prev feels instant
+  useEffect(() => {
+    const candidates = [items[index - 1], items[index + 1], items[index + 2]];
+    for (const candidate of candidates) {
+      const url = candidate?.previewUrl ?? candidate?.thumbUrl;
+      if (url) {
+        const preloader = new window.Image();
+        preloader.decoding = "async";
+        preloader.src = url;
+      }
+    }
+  }, [index, items]);
+
+  // Only show loading spinner if the newly selected image isn't already cached
+  useEffect(() => {
+    if (imgRef.current && !imgRef.current.complete) {
+      setImgLoading(true);
+    } else {
+      setImgLoading(false);
+    }
+  }, [index]);
+
   const goPrev = useCallback(() => {
     if (hasPrev) {
       setZoomed(false);
-      setImgLoading(true);
+      setConfirmDelete(false);
       onChangeIndex(index - 1);
     }
   }, [hasPrev, index, onChangeIndex]);
@@ -66,7 +94,7 @@ export function Lightbox({
   const goNext = useCallback(() => {
     if (hasNext) {
       setZoomed(false);
-      setImgLoading(true);
+      setConfirmDelete(false);
       onChangeIndex(index + 1);
     }
   }, [hasNext, index, onChangeIndex]);
@@ -198,6 +226,7 @@ export function Lightbox({
         )}
 
         <img
+          ref={imgRef}
           key={item.id}
           src={item.previewUrl ?? item.thumbUrl ?? ""}
           alt={item.filename}
@@ -251,12 +280,12 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="safe-bottom flex items-center justify-around border-t border-white/10 bg-[#111110]/85 px-6 py-3 backdrop-blur-md">
+      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-[#111110]/85 px-4 py-3 backdrop-blur-md">
         <button
           type="button"
           onClick={handleSaveToPhotos}
           disabled={sharing}
-          className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#1C1B19] transition active:scale-95 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#1C1B19] transition active:scale-95 disabled:opacity-60"
         >
           <Share className="h-4 w-4" />
           {sharing ? "Đang chuẩn bị..." : "Lưu vào Ảnh"}
@@ -265,11 +294,50 @@ export function Lightbox({
         <a
           href={`/api/media/${item.id}/download`}
           download={item.filename}
-          className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 text-xs font-medium text-white transition hover:bg-white/20 active:scale-95"
+          className="flex items-center gap-2 rounded-full bg-white/12 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-white/20 active:scale-95"
         >
           <Download className="h-4 w-4" />
           Tải bản gốc
         </a>
+
+        {onDelete && (
+          confirmDelete ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await onDelete(item.id);
+                    setConfirmDelete(false);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="rounded-full bg-white px-3.5 py-2.5 text-xs font-semibold text-[#1C1B19] transition active:scale-95 disabled:opacity-60"
+              >
+                {deleting ? "Đang xóa..." : "Xác nhận"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-full bg-white/12 px-3 py-2.5 text-xs font-medium text-white/80 hover:bg-white/20"
+              >
+                Hủy
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
+              aria-label="Xóa ảnh"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )
+        )}
       </div>
     </div>
   );
