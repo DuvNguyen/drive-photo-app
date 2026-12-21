@@ -165,7 +165,21 @@ export function PhotoGrid({
         if (selectTapCandidateRef.current) {
           const dx = t.clientX - selectTapCandidateRef.current.x;
           const dy = t.clientY - selectTapCandidateRef.current.y;
-          if (Math.hypot(dx, dy) > 10) {
+          // Vertical movement -> user is scrolling, cancel drag-select hold immediately
+          if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
+            selectTapCandidateRef.current.moved = true;
+            clearDragHold();
+            return;
+          }
+          // Intentional horizontal swipe -> activate drag-select right away
+          if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+            clearDragHold();
+            dragSelectActiveRef.current = true;
+            setIsDragSelecting(true);
+            if (dragStartRef.current !== null) {
+              applyRangeRef.current(dragStartRef.current, dragStartRef.current);
+            }
+          } else if (Math.hypot(dx, dy) > 10) {
             selectTapCandidateRef.current.moved = true;
             clearDragHold();
           }
@@ -303,9 +317,7 @@ export function PhotoGrid({
   return (
     <div
       ref={containerRef}
-      className={`w-full ${selectionMode ? "select-none" : ""} ${
-        isDragSelecting ? "touch-none" : ""
-      }`}
+      className={`w-full ${selectionMode ? "select-none" : ""}`}
       onPointerMove={(e) => {
         if (e.pointerType === "touch") return;
         if (!selectionMode) {
@@ -419,7 +431,7 @@ export function PhotoGrid({
                       dragActionRef.current = isSelected ? "deselect" : "select";
                       baseSelectionRef.current = new Set(selectedIds);
 
-                      // Brief 160ms hesitation before locking into drag-select so normal scrolling isn't hijacked
+                      // 300ms hold (or horizontal swipe) activates drag-select so vertical scrolling never locks
                       dragHoldTimerRef.current = setTimeout(() => {
                         dragSelectActiveRef.current = true;
                         setIsDragSelecting(true);
@@ -427,7 +439,7 @@ export function PhotoGrid({
                           navigator.vibrate(10);
                         }
                         applyRange(globalIndex, globalIndex);
-                      }, 160);
+                      }, 300);
                     }}
                     onClick={() => {
                       if (longPressFiredRef.current) {
@@ -445,9 +457,9 @@ export function PhotoGrid({
                       }
                       onOpenItem(globalIndex);
                     }}
-                    className={`group relative aspect-square w-full overflow-hidden focus:outline-none ${
+                    className={`group relative aspect-square w-full overflow-hidden touch-pan-y focus:outline-none ${
                       isSelected ? "bg-transparent" : "bg-[#f5f5f7]"
-                    } ${isDragSelecting ? "touch-none" : "touch-pan-y"}`}
+                    }`}
                   >
                     {item.thumbUrl ? (
                       <GridThumb
