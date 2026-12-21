@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronLeft,
+  ChevronRight,
   Cloud,
+  Folder,
   RefreshCw,
   Search,
   Settings,
@@ -88,10 +91,15 @@ export function GalleryApp() {
     driveFolderId: string;
     name: string;
   } | null>(null);
-  const [driveTopFolders, setDriveTopFolders] = useState<
+  const [customRootName, setCustomRootName] = useState("drive-photo-app");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerPath, setPickerPath] = useState<
+    Array<{ id: string; name: string }>
+  >([{ id: "root", name: "My Drive" }]);
+  const [pickerFolders, setPickerFolders] = useState<
     Array<{ id: string; name: string }>
   >([]);
-  const [customRootName, setCustomRootName] = useState("drive-photo-app");
+  const [loadingPicker, setLoadingPicker] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -205,6 +213,7 @@ export function GalleryApp() {
 
   const openSettings = async () => {
     setSettingsOpen(true);
+    setPickerOpen(false);
     if (!connected) return;
     setLoadingSettings(true);
     try {
@@ -216,9 +225,51 @@ export function GalleryApp() {
       };
       setRootFolder(data.root);
       setCustomRootName(data.root.name);
-      setDriveTopFolders(data.availableFolders ?? []);
+      setPickerPath([{ id: "root", name: "My Drive" }]);
+      setPickerFolders(data.availableFolders ?? []);
     } finally {
       setLoadingSettings(false);
+    }
+  };
+
+  const browsePickerFolder = async (folder: { id: string; name: string }) => {
+    setLoadingPicker(true);
+    try {
+      const res = await fetch(
+        `/api/settings/root?parentId=${encodeURIComponent(folder.id)}`
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        availableFolders: Array<{ id: string; name: string }>;
+      };
+      setPickerPath((prev) => [...prev, folder]);
+      setPickerFolders(data.availableFolders ?? []);
+    } finally {
+      setLoadingPicker(false);
+    }
+  };
+
+  const navigatePickerBack = async () => {
+    if (pickerPath.length <= 1) {
+      setPickerOpen(false);
+      return;
+    }
+    const nextPath = pickerPath.slice(0, -1);
+    const parent = nextPath[nextPath.length - 1];
+    if (!parent) return;
+    setLoadingPicker(true);
+    try {
+      const res = await fetch(
+        `/api/settings/root?parentId=${encodeURIComponent(parent.id)}`
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        availableFolders: Array<{ id: string; name: string }>;
+      };
+      setPickerPath(nextPath);
+      setPickerFolders(data.availableFolders ?? []);
+    } finally {
+      setLoadingPicker(false);
     }
   };
 
@@ -831,9 +882,22 @@ export function GalleryApp() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#f0f0f0] px-4 py-3">
-              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
-                Cài đặt
-              </span>
+              {pickerOpen ? (
+                <button
+                  type="button"
+                  onClick={navigatePickerBack}
+                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  {pickerPath.length > 1
+                    ? pickerPath[pickerPath.length - 2]?.name
+                    : "Cài đặt"}
+                </button>
+              ) : (
+                <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                  Cài đặt
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
@@ -846,79 +910,134 @@ export function GalleryApp() {
 
             <div className="space-y-4 p-4">
               {connected ? (
-                <>
-                  <div>
-                    <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
-                      Thư mục gốc (Root) trên Google Drive
+                pickerOpen ? (
+                  <div
+                    key={pickerPath[pickerPath.length - 1]?.id}
+                    className="animate-apple-slide-right space-y-3"
+                  >
+                    <p className="truncate text-[12px] font-medium text-[#7a7a7a]">
+                      {pickerPath.map((p) => p.name).join(" / ")}
                     </p>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (customRootName.trim()) {
-                          handleSaveRoot({ folderName: customRootName.trim() });
-                        }
-                      }}
-                      className="flex items-center gap-2"
-                    >
-                      <input
-                        type="text"
-                        value={customRootName}
-                        onChange={(e) => setCustomRootName(e.target.value)}
-                        placeholder="drive-photo-app"
-                        className="h-9 w-full rounded-[11px] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        disabled={savingRoot || !customRootName.trim()}
-                        className="h-9 shrink-0 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
-                      >
-                        {savingRoot ? "Đang lưu..." : "Lưu"}
-                      </button>
-                    </form>
-                  </div>
 
-                  {!loadingSettings && driveTopFolders.length > 0 && (
-                    <div>
-                      <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
-                        Hoặc chọn thư mục có sẵn
-                      </p>
-                      <div className="max-h-40 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
-                        {driveTopFolders.map((folder) => {
-                          const isCurrent =
+                    <div className="max-h-56 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                      {loadingPicker ? (
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                          Đang tải thư mục...
+                        </div>
+                      ) : pickerFolders.length === 0 ? (
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                          Không có thư mục con
+                        </div>
+                      ) : (
+                        pickerFolders.map((folder) => {
+                          const isCurrentRoot =
                             rootFolder?.driveFolderId === folder.id;
                           return (
                             <button
                               key={folder.id}
                               type="button"
-                              disabled={savingRoot}
-                              onClick={() =>
-                                handleSaveRoot({ driveFolderId: folder.id })
-                              }
+                              onClick={() => browsePickerFolder(folder)}
                               className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
                             >
-                              <span className="truncate">{folder.name}</span>
-                              {isCurrent && (
-                                <Check className="h-4 w-4 shrink-0 text-[#0066cc]" />
-                              )}
+                              <span className="flex min-w-0 items-center gap-2">
+                                <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                                <span className="truncate">{folder.name}</span>
+                              </span>
+                              <span className="flex shrink-0 items-center gap-1.5">
+                                {isCurrentRoot && (
+                                  <Check className="h-4 w-4 text-[#0066cc]" />
+                                )}
+                                <ChevronRight className="h-4 w-4 text-[#7a7a7a]" />
+                              </span>
                             </button>
                           );
-                        })}
-                      </div>
+                        })
+                      )}
                     </div>
-                  )}
 
-                  <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
-                    <span className="truncate text-[#7a7a7a]">
-                      {accountEmail}
-                    </span>
-                    <a
-                      href="/api/auth/google"
-                      className="shrink-0 font-medium text-[#0066cc] hover:underline"
-                    >
-                      Cấp quyền lại
-                    </a>
+                    {pickerPath.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={savingRoot}
+                        onClick={() => {
+                          const current = pickerPath[pickerPath.length - 1];
+                          if (current) {
+                            handleSaveRoot({ driveFolderId: current.id });
+                          }
+                        }}
+                        className="w-full rounded-full bg-[#0066cc] py-2.5 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                      >
+                        {savingRoot
+                          ? "Đang lưu..."
+                          : `Chọn "${pickerPath[pickerPath.length - 1]?.name}" làm Root`}
+                      </button>
+                    )}
                   </div>
-                </>
+                ) : (
+                  <>
+                    <div>
+                      <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
+                        Thư mục gốc (Root) trên Google Drive
+                      </p>
+                      <button
+                        type="button"
+                        disabled={loadingSettings}
+                        onClick={() => setPickerOpen(true)}
+                        className="mb-2.5 flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                          <span className="truncate font-medium">
+                            {rootFolder?.name ?? customRootName}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1 text-[12px] text-[#0066cc]">
+                          Duyệt cây thư mục
+                          <ChevronRight className="h-4 w-4" />
+                        </span>
+                      </button>
+
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (customRootName.trim()) {
+                            handleSaveRoot({
+                              folderName: customRootName.trim(),
+                            });
+                          }
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="text"
+                          value={customRootName}
+                          onChange={(e) => setCustomRootName(e.target.value)}
+                          placeholder="Hoặc tạo thư mục mới..."
+                          className="h-9 w-full rounded-[11px] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingRoot || !customRootName.trim()}
+                          className="h-9 shrink-0 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                        >
+                          {savingRoot ? "Đang lưu..." : "Lưu"}
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
+                      <span className="truncate text-[#7a7a7a]">
+                        {accountEmail}
+                      </span>
+                      <a
+                        href="/api/auth/google"
+                        className="shrink-0 font-medium text-[#0066cc] hover:underline"
+                      >
+                        Cấp quyền lại
+                      </a>
+                    </div>
+                  </>
+                )
               ) : (
                 <div className="py-4 text-center">
                   <a

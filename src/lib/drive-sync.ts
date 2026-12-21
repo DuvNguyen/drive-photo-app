@@ -80,11 +80,12 @@ export async function ensureRootGalleryFolder(
   return rootId;
 }
 
-/** Lists top-level folders in Google Drive My Drive for the Root selector. */
-export async function listDriveTopFolders() {
+/** Lists folders inside a given Google Drive parent folder for the Root tree picker. */
+export async function listDriveTopFolders(parentId = "root") {
   const drive = await getDriveClient();
+  const safeParent = parentId.replace(/'/g, "\\'");
   const res = await drive.files.list({
-    q: "mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false",
+    q: `mimeType = 'application/vnd.google-apps.folder' and '${safeParent}' in parents and trashed = false`,
     fields: "files(id, name)",
     orderBy: "name",
     pageSize: 100,

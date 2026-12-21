@@ -5,11 +5,17 @@ import {
   setRootGalleryFolder,
 } from "@/lib/drive-sync";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const parentId = request.nextUrl.searchParams.get("parentId");
+    if (parentId) {
+      const availableFolders = await listDriveTopFolders(parentId);
+      return NextResponse.json({ availableFolders });
+    }
+
     const [root, availableFolders] = await Promise.all([
       getCurrentRootFolder(),
-      listDriveTopFolders(),
+      listDriveTopFolders("root"),
     ]);
     return NextResponse.json({ root, availableFolders });
   } catch (error) {
