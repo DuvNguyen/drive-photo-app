@@ -11,13 +11,16 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl;
     const folderId = searchParams.get("folderId");
+    const favorite = searchParams.get("favorite") === "1";
     const q = searchParams.get("q")?.trim();
     const cursor = searchParams.get("cursor"); // ISO timestamp
     const limitParam = Number(searchParams.get("limit") ?? DEFAULT_LIMIT);
     const limit = Math.min(Math.max(limitParam || DEFAULT_LIMIT, 1), MAX_LIMIT);
 
     const conditions = [];
-    if (folderId) {
+    if (favorite) {
+      conditions.push(eq(mediaItems.isFavorite, true));
+    } else if (folderId) {
       conditions.push(eq(mediaItems.folderId, folderId));
     }
     if (q) {

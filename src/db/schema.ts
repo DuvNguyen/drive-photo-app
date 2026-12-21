@@ -47,6 +47,7 @@ export const mediaItems = pgTable(
     takenAt: timestamp("taken_at", { withTimezone: true }),
     r2ThumbKey: text("r2_thumb_key"),
     r2PreviewKey: text("r2_preview_key"),
+    isFavorite: boolean("is_favorite").default(false).notNull(),
     syncStatus: text("sync_status").default("pending").notNull(), // pending | ready | error
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -56,5 +57,6 @@ export const mediaItems = pgTable(
     index("media_items_taken_at_idx").on(table.takenAt),
     index("media_items_folder_id_idx").on(table.folderId),
     index("media_items_md5_idx").on(table.md5Checksum),
+    index("media_items_favorite_idx").on(table.isFavorite),
   ]
 );

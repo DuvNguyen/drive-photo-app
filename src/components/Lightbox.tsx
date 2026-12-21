@@ -8,6 +8,7 @@ import {
   Copy,
   Download,
   FolderPlus,
+  Heart,
   Info,
   Loader2,
   MoreHorizontal,
@@ -26,6 +27,7 @@ interface LightboxProps {
   onChangeIndex: (nextIndex: number) => void;
   onDelete?: (id: string) => Promise<void>;
   onAddToAlbum?: (id: string) => void;
+  onToggleFavorite?: (id: string) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -56,6 +58,7 @@ export function Lightbox({
   onChangeIndex,
   onDelete,
   onAddToAlbum,
+  onToggleFavorite,
 }: LightboxProps) {
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
@@ -431,6 +434,26 @@ export function Lightbox({
                 <Download className="h-4 w-4 text-white/70" />
               </a>
 
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleFavorite(item.id);
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                >
+                  <span>{item.isFavorite ? "Bỏ yêu thích" : "Yêu thích"}</span>
+                  <Heart
+                    className={`h-4 w-4 ${
+                      item.isFavorite
+                        ? "fill-[#2997ff] text-[#2997ff]"
+                        : "text-white/70"
+                    }`}
+                  />
+                </button>
+              )}
+
               {onAddToAlbum && (
                 <button
                   type="button"
@@ -665,6 +688,25 @@ export function Lightbox({
             {copied && (
               <Check className="col-start-1 row-start-1 h-4 w-4 text-white" />
             )}
+          </button>
+        )}
+
+        {onToggleFavorite && (
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(item.id)}
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 ${
+              item.isFavorite
+                ? "bg-[#2997ff]/20 text-[#2997ff]"
+                : "bg-white/12 text-white/85 hover:bg-white/20"
+            }`}
+            aria-label="Yêu thích"
+          >
+            <Heart
+              className={`h-4 w-4 transition-transform ${
+                item.isFavorite ? "scale-110 fill-[#2997ff]" : ""
+              }`}
+            />
           </button>
         )}
 

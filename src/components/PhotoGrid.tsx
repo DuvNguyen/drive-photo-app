@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { Check, Film, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Check, Film, Heart, Image as ImageIcon, Loader2 } from "lucide-react";
 import type { MediaItem } from "@/types/gallery";
 
 interface PhotoGridProps {
@@ -422,6 +422,10 @@ export function PhotoGrid({
                         <Film className="h-3 w-3" />
                         Video
                       </span>
+                    )}
+
+                    {item.isFavorite && !isVideo && (
+                      <Heart className="absolute bottom-1.5 left-1.5 h-3.5 w-3.5 fill-white text-white drop-shadow-xs" />
                     )}
 
                     {selectionMode && (

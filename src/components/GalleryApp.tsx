@@ -66,6 +66,7 @@ export function GalleryApp() {
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [folders, setFolders] = useState<FolderItem[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -180,7 +181,10 @@ export function GalleryApp() {
 
   const fetchMedia = useCallback(
     async (cursor?: string | null, append = false) => {
-      const cacheKey = `${activeFolderId ?? "__all__"}::${searchQuery.trim()}`;
+      const scopeKey = favoriteOnly
+        ? "__favorites__"
+        : activeFolderId ?? "__all__";
+      const cacheKey = `${scopeKey}::${searchQuery.trim()}`;
 
       if (!append) {
         const cached = folderCacheRef.current.get(cacheKey);
@@ -188,12 +192,11 @@ export function GalleryApp() {
           setItems(cached.items);
           setNextCursor(cached.nextCursor);
           setInitialLoading(false);
-        } else if (activeFolderId && !searchQuery.trim()) {
-          // Optimistically show matching items already loaded in "Tất cả" with 0ms delay
+        } else if ((activeFolderId || favoriteOnly) && !searchQuery.trim()) {
           const allCached = folderCacheRef.current.get("__all__::");
           if (allCached) {
-            const matching = allCached.items.filter(
-              (item) => item.folderId === activeFolderId
+            const matching = allCached.items.filter((item) =>
+              favoriteOnly ? item.isFavorite : item.folderId === activeFolderId
             );
             setItems(matching);
             setInitialLoading(matching.length === 0);
@@ -208,7 +211,8 @@ export function GalleryApp() {
       setLoadingMore(true);
       try {
         const params = new URLSearchParams();
-        if (activeFolderId) params.set("folderId", activeFolderId);
+        if (favoriteOnly) params.set("favorite", "1");
+        else if (activeFolderId) params.set("folderId", activeFolderId);
         if (searchQuery.trim()) params.set("q", searchQuery.trim());
         if (cursor) params.set("cursor", cursor);
 
@@ -227,7 +231,7 @@ export function GalleryApp() {
             items: nextItems,
             nextCursor: data.nextCursor,
           });
-          if (!activeFolderId && !searchQuery.trim() && !append) {
+          if (!activeFolderId && !favoriteOnly && !searchQuery.trim() && !append) {
             try {
               localStorage.setItem(
                 "drive-photos-snapshot-v1",
@@ -251,7 +255,7 @@ export function GalleryApp() {
         setInitialLoading(false);
       }
     },
-    [activeFolderId, searchQuery, folders]
+    [activeFolderId, favoriteOnly, searchQuery, folders]
   );
 
   const loadInitialState = useCallback(async () => {
@@ -778,6 +782,49 @@ export function GalleryApp() {
     }
   };
 
+  const handleToggleFavorite = (id: string) => {
+    const target = items.find((item) => item.id === id);
+    if (!target) return;
+    const nextFavorite = !target.isFavorite;
+
+    // Optimistic UI update: instant 0ms response
+    const updateList = (list: MediaItem[]) =>
+      list.map((item) =>
+        item.id === id ? { ...item, isFavorite: nextFavorite } : item
+      );
+
+    setItems((prev) =>
+      favoriteOnly && !nextFavorite
+        ? prev.filter((item) => item.id !== id)
+        : updateList(prev)
+    );
+
+    // Sync in-memory caches optimistically
+    for (const [key, cached] of folderCacheRef.current.entries()) {
+      const updated = key.startsWith("__favorites__") && !nextFavorite
+        ? cached.items.filter((i) => i.id !== id)
+        : updateList(cached.items);
+      folderCacheRef.current.set(key, { ...cached, items: updated });
+    }
+
+    // Async background persistence (silent rollback only if server rejects)
+    fetch(`/api/media/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isFavorite: nextFavorite }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Favorite failed");
+      })
+      .catch(() => {
+        setItems((prev) =>
+          prev.map((item) =>
+            item.id === id ? { ...item, isFavorite: !nextFavorite } : item
+          )
+        );
+      });
+  };
+
   const handleDeleteSingle = async (id: string) => {
     const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
     if (!res.ok) return;
@@ -900,22 +947,42 @@ export function GalleryApp() {
           <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 pb-3 no-scrollbar">
             <button
               type="button"
-              onClick={() => setActiveFolderId(null)}
+              onClick={() => {
+                setFavoriteOnly(false);
+                setActiveFolderId(null);
+              }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
-                activeFolderId === null
+                !favoriteOnly && activeFolderId === null
                   ? "bg-[#1d1d1f] text-white"
                   : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
               }`}
             >
               Tất cả
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFavoriteOnly(true);
+                setActiveFolderId(null);
+              }}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
+                favoriteOnly
+                  ? "bg-[#1d1d1f] text-white"
+                  : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
+              }`}
+            >
+              Yêu thích
+            </button>
             {folders.map((folder) => (
               <button
                 key={folder.id}
                 type="button"
-                onClick={() => setActiveFolderId(folder.driveFolderId)}
+                onClick={() => {
+                  setFavoriteOnly(false);
+                  setActiveFolderId(folder.driveFolderId);
+                }}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
-                  activeFolderId === folder.driveFolderId
+                  !favoriteOnly && activeFolderId === folder.driveFolderId
                     ? "bg-[#1d1d1f] text-white"
                     : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
                 }`}
@@ -1820,6 +1887,7 @@ export function GalleryApp() {
           onChangeIndex={setLightboxIndex}
           onDelete={handleDeleteSingle}
           onAddToAlbum={(id) => setMoveTargetIds([id])}
+          onToggleFavorite={handleToggleFavorite}
         />
       )}
     </div>

@@ -11,6 +11,7 @@ export interface MediaItem {
   createdAt: string;
   thumbUrl: string | null;
   previewUrl: string | null;
+  isFavorite: boolean;
   syncStatus: string;
 }
 
