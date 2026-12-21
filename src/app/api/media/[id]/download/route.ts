@@ -3,10 +3,10 @@ import { Readable } from "node:stream";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mediaItems } from "@/db/schema";
-import { getDriveClient } from "@/lib/google-drive";
+import { getAuthenticatedOAuthClient, getDriveClient } from "@/lib/google-drive";
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -22,6 +22,40 @@ export async function GET(
       return NextResponse.json({ error: "Media not found" }, { status: 404 });
     }
 
+    const rangeHeader = request.headers.get("range");
+    const safeFilename = encodeURIComponent(item.filename).replace(
+      /['()]/g,
+      escape
+    );
+
+    // Forward Range requests directly to Google Drive so iOS Safari can play & scrub <video>
+    if (rangeHeader) {
+      const oauth2 = await getAuthenticatedOAuthClient();
+      const { token } = await oauth2.getAccessToken();
+      const driveRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${item.driveFileId}?alt=media`,
+        {
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            Range: rangeHeader,
+          },
+        }
+      );
+
+      const headers = new Headers();
+      headers.set("Content-Type", item.mimeType);
+      headers.set("Accept-Ranges", "bytes");
+      const contentRange = driveRes.headers.get("content-range");
+      const contentLength = driveRes.headers.get("content-length");
+      if (contentRange) headers.set("Content-Range", contentRange);
+      if (contentLength) headers.set("Content-Length", contentLength);
+
+      return new NextResponse(driveRes.body, {
+        status: driveRes.status,
+        headers,
+      });
+    }
+
     const drive = await getDriveClient();
     const driveStreamRes = await drive.files.get(
       { fileId: item.driveFileId, alt: "media" },
@@ -32,16 +66,16 @@ export async function GET(
       driveStreamRes.data as unknown as Readable
     ) as ReadableStream<Uint8Array>;
 
-    const safeFilename = encodeURIComponent(item.filename).replace(
-      /['()]/g,
-      escape
-    );
+    const isDownload = request.nextUrl.searchParams.get("download") === "1";
 
     return new NextResponse(webStream, {
       status: 200,
       headers: {
         "Content-Type": item.mimeType,
-        "Content-Disposition": `attachment; filename*=UTF-8''${safeFilename}`,
+        "Accept-Ranges": "bytes",
+        ...(isDownload
+          ? { "Content-Disposition": `attachment; filename*=UTF-8''${safeFilename}` }
+          : {}),
         ...(item.sizeBytes ? { "Content-Length": String(item.sizeBytes) } : {}),
       },
     });

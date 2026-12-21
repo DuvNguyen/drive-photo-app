@@ -26,7 +26,10 @@ interface LightboxProps {
 function formatBytes(bytes: number): string {
   if (!bytes) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
-  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const i = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1
+  );
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
@@ -41,6 +44,13 @@ function formatDate(iso: string | null): string {
   }).format(new Date(iso));
 }
 
+function getTouchDistance(touches: React.TouchList): number {
+  const t1 = touches[0];
+  const t2 = touches[1];
+  if (!t1 || !t2) return 0;
+  return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+}
+
 export function Lightbox({
   items,
   index,
@@ -50,23 +60,38 @@ export function Lightbox({
 }: LightboxProps) {
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const [sharing, setSharing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [imgLoading, setImgLoading] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
   const imgRef = useRef<HTMLImageElement>(null);
   const dragStartX = useRef<number | null>(null);
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartScale = useRef(1);
+  const panStart = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
+  const isVideo = item?.mimeType.startsWith("video/") ?? false;
+  const zoomed = zoomScale > 1.02;
   const hasPrev = index > 0;
   const hasNext = index < items.length - 1;
+
+  const resetTransform = useCallback(() => {
+    setZoomScale(1);
+    setPan({ x: 0, y: 0 });
+    setDragOffset(0);
+    setIsDragging(false);
+  }, []);
 
   // Preload adjacent preview images so Next/Prev feels instant
   useEffect(() => {
     const candidates = [items[index - 1], items[index + 1], items[index + 2]];
     for (const candidate of candidates) {
+      if (candidate?.mimeType.startsWith("video/")) continue;
       const url = candidate?.previewUrl ?? candidate?.thumbUrl;
       if (url) {
         const preloader = new window.Image();
@@ -78,28 +103,32 @@ export function Lightbox({
 
   // Only show loading spinner if the newly selected image isn't already cached
   useEffect(() => {
+    if (isVideo) {
+      setImgLoading(false);
+      return;
+    }
     if (imgRef.current && !imgRef.current.complete) {
       setImgLoading(true);
     } else {
       setImgLoading(false);
     }
-  }, [index]);
+  }, [index, isVideo]);
 
   const goPrev = useCallback(() => {
     if (hasPrev) {
-      setZoomed(false);
+      resetTransform();
       setConfirmDelete(false);
       onChangeIndex(index - 1);
     }
-  }, [hasPrev, index, onChangeIndex]);
+  }, [hasPrev, index, onChangeIndex, resetTransform]);
 
   const goNext = useCallback(() => {
     if (hasNext) {
-      setZoomed(false);
+      resetTransform();
       setConfirmDelete(false);
       onChangeIndex(index + 1);
     }
-  }, [hasNext, index, onChangeIndex]);
+  }, [hasNext, index, onChangeIndex, resetTransform]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -116,7 +145,7 @@ export function Lightbox({
   const handleSaveToPhotos = async () => {
     setSharing(true);
     try {
-      const res = await fetch(`/api/media/${item.id}/download`);
+      const res = await fetch(`/api/media/${item.id}/download?download=1`);
       if (!res.ok) throw new Error("Tải ảnh thất bại");
       const blob = await res.blob();
       const file = new File([blob], item.filename, { type: item.mimeType });
@@ -141,7 +170,16 @@ export function Lightbox({
     }
   };
 
-  const finishDrag = (clientX: number) => {
+  const toggleZoomButton = () => {
+    if (zoomed) {
+      resetTransform();
+    } else {
+      setZoomScale(2.2);
+      setPan({ x: 0, y: 0 });
+    }
+  };
+
+  const finishSwipeDrag = (clientX: number) => {
     if (dragStartX.current === null) return;
     const delta = clientX - dragStartX.current;
     dragStartX.current = null;
@@ -175,18 +213,20 @@ export function Lightbox({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setZoomed((z) => !z)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
-            aria-label="Phóng to"
-          >
-            {zoomed ? (
-              <ZoomOut className="h-4 w-4" />
-            ) : (
-              <ZoomIn className="h-4 w-4" />
-            )}
-          </button>
+          {!isVideo && (
+            <button
+              type="button"
+              onClick={toggleZoomButton}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+              aria-label="Phóng to"
+            >
+              {zoomed ? (
+                <ZoomOut className="h-4 w-4" />
+              ) : (
+                <ZoomIn className="h-4 w-4" />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowInfo((s) => !s)}
@@ -204,28 +244,97 @@ export function Lightbox({
 
       {/* Main Preview */}
       <div
-        className={`relative flex flex-1 items-center justify-center p-2 ${
-          zoomed ? "overflow-auto" : "overflow-hidden touch-pan-y select-none"
-        }`}
+        className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none"
+        onTouchStart={(e) => {
+          if (isVideo) return;
+          if (e.touches.length === 2) {
+            dragStartX.current = null;
+            panStart.current = null;
+            pinchStartDist.current = getTouchDistance(e.touches);
+            pinchStartScale.current = zoomScale;
+          } else if (e.touches.length === 1 && zoomed) {
+            const t = e.touches[0];
+            if (t) {
+              panStart.current = { x: t.clientX, y: t.clientY, px: pan.x, py: pan.y };
+            }
+          }
+        }}
+        onTouchMove={(e) => {
+          if (isVideo) return;
+          if (e.touches.length === 2 && pinchStartDist.current) {
+            const dist = getTouchDistance(e.touches);
+            const nextScale = Math.min(
+              4,
+              Math.max(1, pinchStartScale.current * (dist / pinchStartDist.current))
+            );
+            setZoomScale(nextScale);
+            if (nextScale <= 1.02) {
+              setPan({ x: 0, y: 0 });
+            }
+          } else if (e.touches.length === 1 && zoomed && panStart.current) {
+            const t = e.touches[0];
+            if (t) {
+              setPan({
+                x: panStart.current.px + (t.clientX - panStart.current.x),
+                y: panStart.current.py + (t.clientY - panStart.current.y),
+              });
+            }
+          }
+        }}
+        onTouchEnd={(e) => {
+          if (e.touches.length < 2) {
+            pinchStartDist.current = null;
+          }
+          if (e.touches.length === 0) {
+            panStart.current = null;
+            if (zoomScale <= 1.05) {
+              resetTransform();
+            }
+          }
+        }}
         onPointerDown={(e) => {
-          if (zoomed || (e.target as HTMLElement).closest("button")) return;
+          if ((e.target as HTMLElement).closest("button")) return;
+          if (isVideo || e.pointerType === "touch" && zoomed) return;
+          if (pinchStartDist.current) return;
+          if (zoomed) {
+            panStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+            setIsDragging(true);
+            return;
+          }
           dragStartX.current = e.clientX;
           setIsDragging(true);
         }}
         onPointerMove={(e) => {
+          if (isVideo || pinchStartDist.current) return;
+          if (zoomed && panStart.current && e.pointerType !== "touch") {
+            setPan({
+              x: panStart.current.px + (e.clientX - panStart.current.x),
+              y: panStart.current.py + (e.clientY - panStart.current.y),
+            });
+            return;
+          }
           if (dragStartX.current === null || zoomed) return;
           const delta = e.clientX - dragStartX.current;
-          // Dampen edge drag when there is no prev/next image
           const resisted =
             (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
               ? delta * 0.25
               : delta;
           setDragOffset(resisted);
         }}
-        onPointerUp={(e) => finishDrag(e.clientX)}
-        onPointerCancel={(e) => finishDrag(e.clientX)}
+        onPointerUp={(e) => {
+          if (zoomed) {
+            panStart.current = null;
+            setIsDragging(false);
+            return;
+          }
+          finishSwipeDrag(e.clientX);
+        }}
+        onPointerCancel={(e) => {
+          panStart.current = null;
+          finishSwipeDrag(e.clientX);
+        }}
       >
-        {hasPrev && (
+        {hasPrev && !zoomed && (
           <button
             type="button"
             onClick={(e) => {
@@ -239,40 +348,49 @@ export function Lightbox({
           </button>
         )}
 
-        {imgLoading && (
+        {imgLoading && !isVideo && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             <Loader2 className="h-7 w-7 animate-spin text-white/70" />
           </div>
         )}
 
-        <img
-          ref={imgRef}
-          key={item.id}
-          src={item.previewUrl ?? item.thumbUrl ?? ""}
-          alt={item.filename}
-          draggable={false}
-          onDragStart={(e) => e.preventDefault()}
-          onLoad={() => setImgLoading(false)}
-          onError={() => setImgLoading(false)}
-          onDoubleClick={() => setZoomed((z) => !z)}
-          style={
-            !zoomed
-              ? {
-                  transform: `translateX(${dragOffset}px)`,
-                  transition: isDragging
-                    ? "none"
-                    : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
-                }
-              : undefined
-          }
-          className={`animate-apple-lightbox max-h-full select-none ${
-            zoomed
-              ? "max-w-none scale-150 cursor-zoom-out transition-transform duration-200"
-              : "max-w-full cursor-grab object-contain active:cursor-grabbing"
-          }`}
-        />
+        {isVideo ? (
+          <video
+            key={item.id}
+            src={`/api/media/${item.id}/download`}
+            poster={item.previewUrl ?? item.thumbUrl ?? undefined}
+            controls
+            playsInline
+            preload="metadata"
+            className="animate-apple-lightbox max-h-full max-w-full rounded-lg bg-black"
+          />
+        ) : (
+          <img
+            ref={imgRef}
+            key={item.id}
+            src={item.previewUrl ?? item.thumbUrl ?? ""}
+            alt={item.filename}
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
+            onLoad={() => setImgLoading(false)}
+            onError={() => setImgLoading(false)}
+            onDoubleClick={toggleZoomButton}
+            style={{
+              transform: zoomed
+                ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`
+                : `translate3d(${dragOffset}px, 0, 0)`,
+              transition:
+                isDragging || pinchStartDist.current
+                  ? "none"
+                  : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
+            }}
+            className={`animate-apple-lightbox max-h-full max-w-full object-contain select-none ${
+              zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
+            }`}
+          />
+        )}
 
-        {hasNext && (
+        {hasNext && !zoomed && (
           <button
             type="button"
             onClick={(e) => {
@@ -287,7 +405,7 @@ export function Lightbox({
         )}
 
         {showInfo && (
-          <div className="animate-apple-pill absolute right-4 bottom-4 left-4 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
+          <div className="animate-apple-pill absolute right-4 bottom-4 left-4 z-30 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
             <p className="truncate text-sm font-semibold">{item.filename}</p>
             <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#78756E]">
               <span>Ngày chụp</span>
@@ -324,7 +442,7 @@ export function Lightbox({
         </button>
 
         <a
-          href={`/api/media/${item.id}/download`}
+          href={`/api/media/${item.id}/download?download=1`}
           download={item.filename}
           className="flex items-center gap-2 rounded-full bg-white/12 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-white/20 active:scale-95"
         >
@@ -332,8 +450,8 @@ export function Lightbox({
           Tải bản gốc
         </a>
 
-        {onDelete && (
-          confirmDelete ? (
+        {onDelete &&
+          (confirmDelete ? (
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -368,8 +486,7 @@ export function Lightbox({
             >
               <Trash2 className="h-4 w-4" />
             </button>
-          )
-        )}
+          ))}
       </div>
     </div>
   );
