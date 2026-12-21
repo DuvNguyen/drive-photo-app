@@ -160,7 +160,7 @@ export function Lightbox({
 
   useEffect(() => {
     const el = previewRef.current;
-    if (!el || isVideo) return;
+    if (!el) return;
 
     const getDist = (touches: TouchList) => {
       const t1 = touches[0];
@@ -169,11 +169,20 @@ export function Lightbox({
       return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
     };
 
-    const onGesture = (e: Event) => e.preventDefault();
+    const isVideoControlArea = (target: EventTarget | null, clientY: number) => {
+      if (!(target instanceof HTMLVideoElement)) return false;
+      const rect = target.getBoundingClientRect();
+      // Leave bottom 52px of <video> for native play/scrub controls
+      return clientY >= rect.bottom - 52;
+    };
+
+    const onGesture = (e: Event) => {
+      if (!isVideo) e.preventDefault();
+    };
 
     const onTouchStart = (e: TouchEvent) => {
       if ((e.target as HTMLElement).closest("button")) return;
-      if (e.touches.length === 2) {
+      if (e.touches.length === 2 && !isVideo) {
         e.preventDefault();
         touchSwipeStartX.current = null;
         panStart.current = null;
@@ -183,7 +192,8 @@ export function Lightbox({
       } else if (e.touches.length === 1) {
         const t = e.touches[0];
         if (!t) return;
-        if (zoomScaleRef.current > 1.02) {
+        if (isVideo && isVideoControlArea(e.target, t.clientY)) return;
+        if (!isVideo && zoomScaleRef.current > 1.02) {
           panStart.current = {
             x: t.clientX,
             y: t.clientY,
@@ -199,7 +209,7 @@ export function Lightbox({
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length === 2 && pinchStartDist.current) {
+      if (e.touches.length === 2 && pinchStartDist.current && !isVideo) {
         e.preventDefault();
         const dist = getDist(e.touches);
         const nextScale = Math.min(
@@ -211,6 +221,7 @@ export function Lightbox({
           setPan({ x: 0, y: 0 });
         }
       } else if (
+        !isVideo &&
         e.touches.length === 1 &&
         zoomScaleRef.current > 1.02 &&
         panStart.current
@@ -225,7 +236,7 @@ export function Lightbox({
         }
       } else if (
         e.touches.length === 1 &&
-        zoomScaleRef.current <= 1.02 &&
+        (isVideo || zoomScaleRef.current <= 1.02) &&
         touchSwipeStartX.current !== null
       ) {
         const t = e.touches[0];
@@ -246,7 +257,10 @@ export function Lightbox({
       }
       if (e.touches.length === 0) {
         panStart.current = null;
-        if (touchSwipeStartX.current !== null && zoomScaleRef.current <= 1.02) {
+        if (
+          touchSwipeStartX.current !== null &&
+          (isVideo || zoomScaleRef.current <= 1.02)
+        ) {
           const endX = e.changedTouches[0]?.clientX ?? touchSwipeStartX.current;
           const delta = endX - touchSwipeStartX.current;
           touchSwipeStartX.current = null;
@@ -522,8 +536,14 @@ export function Lightbox({
         className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none"
         onPointerDown={(e) => {
           if (e.pointerType === "touch") return;
-          if ((e.target as HTMLElement).closest("button") || isVideo) return;
-          if (zoomed) {
+          if ((e.target as HTMLElement).closest("button")) return;
+          if (
+            e.target instanceof HTMLVideoElement &&
+            e.clientY >= e.target.getBoundingClientRect().bottom - 52
+          ) {
+            return;
+          }
+          if (!isVideo && zoomed) {
             panStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
             setIsDragging(true);
             return;
@@ -532,15 +552,15 @@ export function Lightbox({
           setIsDragging(true);
         }}
         onPointerMove={(e) => {
-          if (e.pointerType === "touch" || isVideo) return;
-          if (zoomed && panStart.current) {
+          if (e.pointerType === "touch") return;
+          if (!isVideo && zoomed && panStart.current) {
             setPan({
               x: panStart.current.px + (e.clientX - panStart.current.x),
               y: panStart.current.py + (e.clientY - panStart.current.y),
             });
             return;
           }
-          if (dragStartX.current === null || zoomed) return;
+          if (dragStartX.current === null || (!isVideo && zoomed)) return;
           const delta = e.clientX - dragStartX.current;
           const resisted =
             (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
@@ -584,15 +604,25 @@ export function Lightbox({
         )}
 
         {isVideo ? (
-          <video
-            key={item.id}
-            src={`/api/media/${item.id}/download`}
-            poster={item.previewUrl ?? item.thumbUrl ?? undefined}
-            controls
-            playsInline
-            preload="metadata"
-            className="animate-apple-lightbox max-h-full max-w-full rounded-lg bg-black"
-          />
+          <div
+            style={{
+              transform: `translate3d(${dragOffset}px, 0, 0)`,
+              transition: isDragging
+                ? "none"
+                : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
+            }}
+            className="flex h-full w-full items-center justify-center"
+          >
+            <video
+              key={item.id}
+              src={`/api/media/${item.id}/download`}
+              poster={item.previewUrl ?? item.thumbUrl ?? undefined}
+              controls
+              playsInline
+              preload="metadata"
+              className="animate-apple-lightbox max-h-full max-w-full rounded-lg bg-black"
+            />
+          </div>
         ) : (
           <div
             style={{
