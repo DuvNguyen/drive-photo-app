@@ -64,6 +64,7 @@ export function Lightbox({
 }: LightboxProps) {
   const item = items[index];
   const [showInfo, setShowInfo] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [zoomScale, setZoomScale] = useState(1);
@@ -130,6 +131,8 @@ export function Lightbox({
 
   const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didDragOrSwipeRef = useRef(false);
   const dragStartX = useRef<number | null>(null);
   const pinchStartDist = useRef<number | null>(null);
   const pinchStartScale = useRef(1);
@@ -297,6 +300,7 @@ export function Lightbox({
         const t = e.touches[0];
         if (t) {
           const delta = t.clientX - touchSwipeStartX.current;
+          if (Math.abs(delta) > 8) didDragOrSwipeRef.current = true;
           const resisted =
             (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
               ? delta * 0.25
@@ -444,7 +448,9 @@ export function Lightbox({
       {/* Top Bar */}
       <div
         className={`relative z-30 flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md transition-opacity duration-200 ${
-          backdropVisible ? "opacity-100" : "opacity-0"
+          backdropVisible && !chromeHidden
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"
         }`}
       >
         <button
@@ -598,6 +604,7 @@ export function Lightbox({
         ref={previewRef}
         className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-2 select-none"
         onPointerDown={(e) => {
+          didDragOrSwipeRef.current = false;
           if (e.pointerType === "touch") return;
           if ((e.target as HTMLElement).closest("button")) return;
           if (
@@ -625,6 +632,7 @@ export function Lightbox({
           }
           if (dragStartX.current === null || (!isVideo && zoomed)) return;
           const delta = e.clientX - dragStartX.current;
+          if (Math.abs(delta) > 8) didDragOrSwipeRef.current = true;
           const resisted =
             (delta > 0 && !hasPrev) || (delta < 0 && !hasNext)
               ? delta * 0.25
@@ -646,7 +654,7 @@ export function Lightbox({
           finishSwipeDrag(e.clientX);
         }}
       >
-        {hasPrev && !zoomed && !closing && backdropVisible && (
+        {hasPrev && !zoomed && !closing && backdropVisible && !chromeHidden && (
           <button
             type="button"
             onClick={(e) => {
@@ -711,7 +719,23 @@ export function Lightbox({
               onDragStart={(e) => e.preventDefault()}
               onLoad={() => setImgLoading(false)}
               onError={() => setImgLoading(false)}
-              onDoubleClick={toggleZoomButton}
+              onClick={() => {
+                if (didDragOrSwipeRef.current) {
+                  didDragOrSwipeRef.current = false;
+                  return;
+                }
+                if (tapTimerRef.current) {
+                  clearTimeout(tapTimerRef.current);
+                  tapTimerRef.current = null;
+                  toggleZoomButton();
+                } else {
+                  tapTimerRef.current = setTimeout(() => {
+                    tapTimerRef.current = null;
+                    setMenuOpen(false);
+                    setChromeHidden((h) => !h);
+                  }, 220);
+                }
+              }}
               className={`max-h-full max-w-full object-contain select-none ${
                 zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
               }`}
@@ -719,7 +743,7 @@ export function Lightbox({
           </div>
         )}
 
-        {hasNext && !zoomed && !closing && backdropVisible && (
+        {hasNext && !zoomed && !closing && backdropVisible && !chromeHidden && (
           <button
             type="button"
             onClick={(e) => {
@@ -733,7 +757,7 @@ export function Lightbox({
           </button>
         )}
 
-        {showInfo && (
+        {showInfo && !chromeHidden && (
           <div className="animate-apple-pill absolute right-4 bottom-4 left-4 z-30 mx-auto max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
             <p className="truncate text-sm font-semibold">{item.filename}</p>
             <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#78756E]">
@@ -761,7 +785,9 @@ export function Lightbox({
       {/* Bottom Action Bar (Minimal Apple Photos style) */}
       <div
         className={`flex items-center justify-between border-t border-white/10 bg-black/85 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md transition-opacity duration-200 ${
-          backdropVisible ? "opacity-100" : "opacity-0"
+          backdropVisible && !chromeHidden
+            ? "opacity-100"
+            : "pointer-events-none opacity-0"
         }`}
       >
         <button
