@@ -527,9 +527,36 @@ export function Lightbox({
           <Info className="h-4 w-4" />
         </button>
 
-        {onDelete &&
-          (confirmDelete ? (
-            <div className="flex items-center gap-1.5">
+        {onDelete && (
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
+            aria-label="Xóa ảnh"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Apple-style Delete Action Sheet inside Lightbox */}
+      {confirmDelete && onDelete && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/50 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => {
+            if (!deleting) setConfirmDelete(false);
+          }}
+        >
+          <div
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="overflow-hidden rounded-[18px] border border-white/15 bg-[#1d1d1f]/95 backdrop-blur-xl">
+              <div className="border-b border-white/10 px-4 py-3 text-center">
+                <p className="text-xs font-medium text-white/65">
+                  Chuyển vào Đã xóa gần đây?
+                </p>
+              </div>
               <button
                 type="button"
                 disabled={deleting}
@@ -542,29 +569,22 @@ export function Lightbox({
                     setDeleting(false);
                   }
                 }}
-                className="rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#1d1d1f] transition active:scale-95 disabled:opacity-60"
+                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-semibold text-white transition active:bg-white/10 disabled:opacity-50"
               >
-                {deleting ? "Đang xóa..." : "Xác nhận"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-full bg-white/12 px-3 py-2 text-xs font-medium text-white/80 hover:bg-white/20"
-              >
-                Hủy
+                {deleting ? "Đang xóa..." : "Xóa"}
               </button>
             </div>
-          ) : (
             <button
               type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
-              aria-label="Xóa ảnh"
+              disabled={deleting}
+              onClick={() => setConfirmDelete(false)}
+              className="w-full rounded-[18px] border border-white/15 bg-[#1d1d1f]/95 py-3.5 text-[15px] font-semibold text-[#2997ff] backdrop-blur-xl transition active:bg-white/10 disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" />
+              Hủy
             </button>
-          ))}
-      </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

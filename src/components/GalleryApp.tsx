@@ -79,7 +79,7 @@ export function GalleryApp() {
   const [savingToPhotos, setSavingToPhotos] = useState(false);
   const [zipping, setZipping] = useState(false);
   const [deletingBatch, setDeletingBatch] = useState(false);
-  const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+  const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [creatingAlbum, setCreatingAlbum] = useState(false);
@@ -672,7 +672,7 @@ export function GalleryApp() {
       setItems((prev) => prev.filter((item) => !deletedSet.has(item.id)));
       setSelectedIds(new Set());
       setSelectionMode(false);
-      setConfirmBatchDelete(false);
+      setDeleteSheetOpen(false);
     } finally {
       setDeletingBatch(false);
     }
@@ -747,7 +747,7 @@ export function GalleryApp() {
               onClick={() => {
                 setSelectionMode((m) => !m);
                 setSelectedIds(new Set());
-                setConfirmBatchDelete(false);
+                setDeleteSheetOpen(false);
               }}
               className={`h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-normal tracking-[-0.016em] transition active:scale-95 ${
                 selectionMode
@@ -908,7 +908,7 @@ export function GalleryApp() {
           onActivateSelection={(initialId) => {
             setSelectionMode(true);
             setSelectedIds(new Set([initialId]));
-            setConfirmBatchDelete(false);
+            setDeleteSheetOpen(false);
           }}
           onOpenItem={(idx) => setLightboxIndex(idx)}
         />
@@ -938,38 +938,68 @@ export function GalleryApp() {
             Album
           </button>
 
-          {confirmBatchDelete ? (
-            <button
-              type="button"
-              onClick={handleBatchDelete}
-              disabled={deletingBatch}
-              className="h-8 whitespace-nowrap rounded-full bg-[#1d1d1f] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
-            >
-              {deletingBatch ? "Đang xóa..." : "Xác nhận"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmBatchDelete(true)}
-              disabled={selectedIds.size === 0}
-              className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
-            >
-              Xóa
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setDeleteSheetOpen(true)}
+            disabled={selectedIds.size === 0}
+            className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
+          >
+            Xóa
+          </button>
 
           <button
             type="button"
             onClick={() => {
               setSelectionMode(false);
               setSelectedIds(new Set());
-              setConfirmBatchDelete(false);
+              setDeleteSheetOpen(false);
               setSaveSheetOpen(false);
             }}
             className="h-8 px-1.5 whitespace-nowrap text-xs font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
           >
             Hủy
           </button>
+        </div>
+      )}
+
+      {/* Apple-style Action Sheet for Batch Delete */}
+      {deleteSheetOpen && (
+        <div
+          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          onClick={() => {
+            if (!deletingBatch) setDeleteSheetOpen(false);
+          }}
+        >
+          <div
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
+                <p className="text-xs font-medium text-[#7a7a7a]">
+                  Chuyển {selectedIds.size} mục vào Đã xóa gần đây?
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleBatchDelete}
+                disabled={deletingBatch}
+                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+              >
+                {deletingBatch
+                  ? "Đang xóa..."
+                  : `Xóa ${selectedIds.size} mục`}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDeleteSheetOpen(false)}
+              disabled={deletingBatch}
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+            >
+              Hủy
+            </button>
+          </div>
         </div>
       )}
 
