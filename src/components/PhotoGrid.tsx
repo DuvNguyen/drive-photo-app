@@ -199,12 +199,12 @@ export function PhotoGrid({
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto mt-12 max-w-sm rounded-3xl border border-[#E6E4DD] bg-white p-8 text-center shadow-xs">
+      <div className="mx-auto mt-12 max-w-sm rounded-[18px] border border-[#e0e0e0] bg-[#f5f5f7] p-8 text-center">
         <ImageIcon
-          className="mx-auto mb-3 h-8 w-8 text-[#78756E]"
+          className="mx-auto mb-3 h-8 w-8 text-[#7a7a7a]"
           strokeWidth={1.5}
         />
-        <p className="text-sm font-medium text-[#1C1B19]">Chưa có ảnh nào</p>
+        <p className="text-sm font-medium text-[#1d1d1f]">Chưa có ảnh nào</p>
       </div>
     );
   }
@@ -245,7 +245,7 @@ export function PhotoGrid({
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
-                <span className="text-xs font-medium text-[#78756E]">
+                <span className="text-[13px] font-semibold tracking-[-0.016em] text-[#7a7a7a]">
                   {row.label}
                 </span>
               </div>
@@ -289,7 +289,7 @@ export function PhotoGrid({
                       onOpenItem(globalIndex);
                     }}
                     className={`group relative aspect-square w-full overflow-hidden focus:outline-none ${
-                      isSelected ? "bg-transparent" : "bg-[#ECEAE4]"
+                      isSelected ? "bg-transparent" : "bg-[#f5f5f7]"
                     } ${selectionMode ? "touch-none" : ""}`}
                   >
                     {item.thumbUrl ? (
@@ -299,13 +299,13 @@ export function PhotoGrid({
                         isSelected={isSelected}
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[#78756E]">
+                      <div className="flex h-full w-full items-center justify-center text-[#7a7a7a]">
                         <ImageIcon className="h-6 w-6" strokeWidth={1.5} />
                       </div>
                     )}
 
                     {isVideo && (
-                      <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-[#1C1B19]/70 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                      <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                         <Film className="h-3 w-3" />
                         Video
                       </span>
@@ -315,8 +315,8 @@ export function PhotoGrid({
                       <span
                         className={`absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
                           isSelected
-                            ? "border-[#1C1B19] bg-[#1C1B19] text-white"
-                            : "border-white/90 bg-[#1C1B19]/30 text-transparent"
+                            ? "border-white bg-[#0066cc] text-white"
+                            : "border-white/90 bg-black/25 text-transparent"
                         }`}
                       >
                         <Check className="h-3.5 w-3.5" strokeWidth={2.5} />

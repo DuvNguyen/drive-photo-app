@@ -411,18 +411,18 @@ export function GalleryApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] pb-24 text-[#1C1B19]">
-      {/* Sticky Apple Photos-style Header */}
-      <header className="safe-top sticky top-0 z-30 border-b border-[#E6E4DD]/80 bg-[#F7F6F2]/90 backdrop-blur-xl">
+    <div className="min-h-screen bg-white pb-24 text-[#1d1d1f]">
+      {/* Sticky Apple-inspired Header */}
+      <header className="safe-top sticky top-0 z-30 border-b border-[#e0e0e0] bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-[#1C1B19]">
+            <h1 className="text-[21px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
               Thư viện
             </h1>
             {accountEmail && (
               <a
                 href="/api/auth/google"
-                className="block truncate text-[11px] text-[#78756E] hover:text-[#1C1B19]"
+                className="block truncate text-[12px] tracking-[-0.01em] text-[#7a7a7a] hover:text-[#0066cc]"
               >
                 {accountEmail}
               </a>
@@ -433,7 +433,7 @@ export function GalleryApp() {
             <button
               type="button"
               onClick={() => setSearchOpen((s) => !s)}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95"
               aria-label="Tìm kiếm"
             >
               <Search className="h-3.5 w-3.5" />
@@ -443,7 +443,7 @@ export function GalleryApp() {
               type="button"
               onClick={handleSync}
               disabled={syncing || !connected}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E6E4DD] bg-white text-[#1C1B19] transition active:scale-95 disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
               aria-label="Đồng bộ Drive"
             >
               <RefreshCw
@@ -458,10 +458,10 @@ export function GalleryApp() {
                 setSelectedIds(new Set());
                 setConfirmBatchDelete(false);
               }}
-              className={`h-8 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition active:scale-95 ${
+              className={`h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-normal tracking-[-0.016em] transition active:scale-95 ${
                 selectionMode
-                  ? "border-[#1C1B19] bg-[#1C1B19] text-white"
-                  : "border-[#E6E4DD] bg-white text-[#1C1B19]"
+                  ? "bg-[#1d1d1f] text-white"
+                  : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"
               }`}
             >
               {selectionMode ? "Xong" : "Chọn"}
@@ -471,7 +471,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={!connected}
-              className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-normal tracking-[-0.016em] text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
             >
               Tải lên
             </button>
@@ -481,21 +481,21 @@ export function GalleryApp() {
         {/* Collapsible Search Bar */}
         {searchOpen && (
           <div className="mx-auto max-w-7xl px-4 pb-3">
-            <div className="flex items-center gap-2 rounded-2xl border border-[#E6E4DD] bg-white px-3 py-2">
-              <Search className="h-4 w-4 text-[#78756E]" />
+            <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f5f7] px-3 py-2">
+              <Search className="h-4 w-4 text-[#7a7a7a]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm theo tên ảnh..."
-                className="w-full bg-transparent text-sm text-[#1C1B19] placeholder:text-[#78756E] focus:outline-none"
+                className="w-full bg-transparent text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
                 autoFocus
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="text-[#78756E] hover:text-[#1C1B19]"
+                  className="text-[#7a7a7a] hover:text-[#1d1d1f]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -510,10 +510,10 @@ export function GalleryApp() {
             <button
               type="button"
               onClick={() => setActiveFolderId(null)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                 activeFolderId === null
-                  ? "bg-[#1C1B19] text-white"
-                  : "border border-[#E6E4DD] bg-white text-[#78756E] hover:text-[#1C1B19]"
+                  ? "bg-[#1d1d1f] text-white"
+                  : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
               }`}
             >
               Tất cả
@@ -523,10 +523,10 @@ export function GalleryApp() {
                 key={folder.id}
                 type="button"
                 onClick={() => setActiveFolderId(folder.driveFolderId)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                   activeFolderId === folder.driveFolderId
-                    ? "bg-[#1C1B19] text-white"
-                    : "border border-[#E6E4DD] bg-white text-[#78756E] hover:text-[#1C1B19]"
+                    ? "bg-[#1d1d1f] text-white"
+                    : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
                 }`}
               >
                 {folder.name}
@@ -536,19 +536,19 @@ export function GalleryApp() {
             {creatingAlbum ? (
               <form
                 onSubmit={handleCreateAlbum}
-                className="flex shrink-0 items-center gap-1 rounded-full border border-[#E6E4DD] bg-white px-2.5 py-1"
+                className="flex shrink-0 items-center gap-1 rounded-full border border-[#e0e0e0] bg-white px-2.5 py-1"
               >
                 <input
                   type="text"
                   value={newAlbumName}
                   onChange={(e) => setNewAlbumName(e.target.value)}
                   placeholder="Tên album..."
-                  className="w-28 bg-transparent text-xs text-[#1C1B19] placeholder:text-[#78756E] focus:outline-none"
+                  className="w-28 bg-transparent text-xs text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-[#1C1B19] px-2 py-0.5 text-[11px] font-medium text-white"
+                  className="rounded-full bg-[#0066cc] px-2.5 py-0.5 text-[11px] font-medium text-white"
                 >
                   Tạo
                 </button>
@@ -558,7 +558,7 @@ export function GalleryApp() {
                     setCreatingAlbum(false);
                     setNewAlbumName("");
                   }}
-                  className="text-[#78756E] hover:text-[#1C1B19]"
+                  className="text-[#7a7a7a] hover:text-[#1d1d1f]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -567,7 +567,7 @@ export function GalleryApp() {
               <button
                 type="button"
                 onClick={() => setCreatingAlbum(true)}
-                className="shrink-0 whitespace-nowrap rounded-full border border-dashed border-[#D2CFC6] bg-white/70 px-3.5 py-1.5 text-xs font-medium text-[#78756E] transition hover:border-[#1C1B19] hover:text-[#1C1B19]"
+                className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
               >
                 + Album mới
               </button>
@@ -648,15 +648,15 @@ export function GalleryApp() {
 
       {/* Floating Multi-Select Action Bar */}
       {selectionMode && (
-        <div className="fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#E6E4DD] bg-white/95 px-3.5 py-2 shadow-lg backdrop-blur-xl">
-          <span className="px-1.5 whitespace-nowrap text-xs font-medium text-[#1C1B19]">
+        <div className="fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-fit items-center gap-2 rounded-full border border-[#e0e0e0] bg-white/95 px-3.5 py-2 backdrop-blur-xl">
+          <span className="px-1.5 whitespace-nowrap text-xs font-medium text-[#1d1d1f]">
             Đã chọn {selectedIds.size}
           </span>
           <button
             type="button"
             onClick={() => setSaveSheetOpen(true)}
             disabled={selectedIds.size === 0}
-            className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-4 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+            className="h-8 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-xs font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
           >
             Lưu
           </button>
@@ -666,7 +666,7 @@ export function GalleryApp() {
               type="button"
               onClick={handleBatchDelete}
               disabled={deletingBatch}
-              className="h-8 whitespace-nowrap rounded-full bg-[#1C1B19] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-full bg-[#1d1d1f] px-3.5 text-xs font-medium text-white transition active:scale-95 disabled:opacity-40"
             >
               {deletingBatch ? "Đang xóa..." : "Xác nhận"}
             </button>
@@ -675,7 +675,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setConfirmBatchDelete(true)}
               disabled={selectedIds.size === 0}
-              className="h-8 whitespace-nowrap rounded-full border border-[#E6E4DD] bg-[#F7F6F2] px-3.5 text-xs font-medium text-[#1C1B19] transition hover:bg-[#ECEAE4] active:scale-95 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-full bg-[#f5f5f7] px-3.5 text-xs font-medium text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
             >
               Xóa
             </button>
@@ -689,7 +689,7 @@ export function GalleryApp() {
               setConfirmBatchDelete(false);
               setSaveSheetOpen(false);
             }}
-            className="h-8 px-1.5 whitespace-nowrap text-xs font-medium text-[#78756E] hover:text-[#1C1B19]"
+            className="h-8 px-1.5 whitespace-nowrap text-xs font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
           >
             Hủy
           </button>
@@ -708,9 +708,9 @@ export function GalleryApp() {
             className="mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-3xl border border-[#E6E4DD] bg-white/95 shadow-xl backdrop-blur-xl">
-              <div className="border-b border-[#E6E4DD] px-4 py-3 text-center">
-                <p className="text-xs font-medium text-[#78756E]">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
+                <p className="text-xs font-medium text-[#7a7a7a]">
                   Lưu {selectedIds.size} mục đã chọn
                 </p>
               </div>
@@ -719,7 +719,7 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchSaveToPhotos}
                 disabled={savingToPhotos || zipping}
-                className="flex w-full items-center justify-center border-b border-[#E6E4DD] px-4 py-3.5 text-sm font-semibold text-[#1C1B19] transition active:bg-[#F7F6F2] disabled:opacity-50"
+                className="flex w-full items-center justify-center border-b border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
                 {savingToPhotos
                   ? `Đang chuẩn bị ${selectedIds.size} mục...`
@@ -730,7 +730,7 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchZip}
                 disabled={savingToPhotos || zipping}
-                className="flex w-full items-center justify-center px-4 py-3.5 text-sm font-normal text-[#1C1B19] transition active:bg-[#F7F6F2] disabled:opacity-50"
+                className="flex w-full items-center justify-center px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
               >
                 {zipping ? "Đang nén ZIP..." : "Tải file ZIP"}
               </button>
@@ -740,7 +740,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setSaveSheetOpen(false)}
               disabled={savingToPhotos || zipping}
-              className="w-full rounded-3xl border border-[#E6E4DD] bg-white/95 py-3.5 text-sm font-semibold text-[#1C1B19] shadow-lg backdrop-blur-xl transition active:bg-[#F7F6F2] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
             >
               Hủy
             </button>

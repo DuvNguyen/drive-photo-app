@@ -141,7 +141,7 @@ export function Lightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[#111110] text-white"
+      className="fixed inset-0 z-50 flex flex-col bg-black text-white"
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
       }}
@@ -280,12 +280,12 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-[#111110]/85 px-4 py-3 backdrop-blur-md">
+      <div className="safe-bottom flex items-center justify-around gap-2 border-t border-white/10 bg-black/85 px-4 py-3 backdrop-blur-md">
         <button
           type="button"
           onClick={handleSaveToPhotos}
           disabled={sharing}
-          className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#1C1B19] transition active:scale-95 disabled:opacity-60"
+          className="flex items-center gap-2 rounded-full bg-[#2997ff] px-4 py-2.5 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
         >
           <Share className="h-4 w-4" />
           {sharing ? "Đang chuẩn bị..." : "Lưu vào Ảnh"}
