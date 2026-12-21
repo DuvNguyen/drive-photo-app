@@ -86,6 +86,9 @@ export function GalleryApp() {
   const [deletingBatch, setDeletingBatch] = useState(false);
   const [deleteSheetOpen, setDeleteSheetOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxOriginRect, setLightboxOriginRect] = useState<DOMRect | null>(
+    null
+  );
   const [uploadTasks, setUploadTasks] = useState<UploadTask[]>([]);
   const [creatingAlbum, setCreatingAlbum] = useState(false);
   const [creatingAlbumLoading, setCreatingAlbumLoading] = useState(false);
@@ -1085,7 +1088,10 @@ export function GalleryApp() {
             setSelectedIds(new Set([initialId]));
             setDeleteSheetOpen(false);
           }}
-          onOpenItem={(idx) => setLightboxIndex(idx)}
+          onOpenItem={(idx, rect) => {
+            setLightboxOriginRect(rect);
+            setLightboxIndex(idx);
+          }}
         />
       </main>
 
@@ -1896,8 +1902,15 @@ export function GalleryApp() {
         <Lightbox
           items={items}
           index={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-          onChangeIndex={setLightboxIndex}
+          originRect={lightboxOriginRect}
+          onClose={() => {
+            setLightboxIndex(null);
+            setLightboxOriginRect(null);
+          }}
+          onChangeIndex={(nextIdx) => {
+            setLightboxOriginRect(null);
+            setLightboxIndex(nextIdx);
+          }}
           onDelete={handleDeleteSingle}
           onAddToAlbum={(id) => setMoveTargetIds([id])}
           onToggleFavorite={handleToggleFavorite}

@@ -23,6 +23,7 @@ import type { MediaItem } from "@/types/gallery";
 interface LightboxProps {
   items: MediaItem[];
   index: number;
+  originRect?: DOMRect | null;
   onClose: () => void;
   onChangeIndex: (nextIndex: number) => void;
   onDelete?: (id: string) => Promise<void>;
@@ -54,6 +55,7 @@ function formatDate(iso: string | null): string {
 export function Lightbox({
   items,
   index,
+  originRect,
   onClose,
   onChangeIndex,
   onDelete,
@@ -72,6 +74,59 @@ export function Lightbox({
   const [imgLoading, setImgLoading] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [flipTransform, setFlipTransform] = useState<string | null>(() => {
+    if (!originRect || typeof window === "undefined") return null;
+    const viewCx = window.innerWidth / 2;
+    const viewCy = window.innerHeight / 2;
+    const rectCx = originRect.left + originRect.width / 2;
+    const rectCy = originRect.top + originRect.height / 2;
+    const scale = Math.max(
+      0.15,
+      Math.min(0.9, originRect.width / Math.min(window.innerWidth, window.innerHeight))
+    );
+    return `translate3d(${rectCx - viewCx}px, ${rectCy - viewCy}px, 0) scale(${scale})`;
+  });
+  const [backdropVisible, setBackdropVisible] = useState(() => !originRect);
+
+  useEffect(() => {
+    if (!originRect) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setFlipTransform("translate3d(0, 0, 0) scale(1)");
+        setBackdropVisible(true);
+      });
+    });
+    const timer = setTimeout(() => setFlipTransform(null), 340);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(timer);
+    };
+  }, [originRect]);
+
+  const handleClose = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    setBackdropVisible(false);
+    if (originRect && typeof window !== "undefined") {
+      const viewCx = window.innerWidth / 2;
+      const viewCy = window.innerHeight / 2;
+      const rectCx = originRect.left + originRect.width / 2;
+      const rectCy = originRect.top + originRect.height / 2;
+      const scale = Math.max(
+        0.15,
+        Math.min(0.9, originRect.width / Math.min(window.innerWidth, window.innerHeight))
+      );
+      setFlipTransform(
+        `translate3d(${rectCx - viewCx}px, ${rectCy - viewCy}px, 0) scale(${scale})`
+      );
+      setTimeout(onClose, 220);
+    } else {
+      setTimeout(onClose, 180);
+    }
+  }, [closing, originRect, onClose]);
 
   const previewRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -150,13 +205,13 @@ export function Lightbox({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
       if (e.key === "ArrowLeft") goPrev();
       if (e.key === "ArrowRight") goNext();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, goPrev, goNext]);
+  }, [handleClose, goPrev, goNext]);
 
   useEffect(() => {
     const el = previewRef.current;
@@ -381,12 +436,20 @@ export function Lightbox({
   };
 
   return (
-    <div className="animate-apple-fade fixed inset-0 z-50 flex flex-col bg-black text-white">
+    <div
+      className={`fixed inset-0 z-50 flex flex-col text-white transition-colors duration-250 ${
+        backdropVisible ? "bg-black" : "bg-black/0"
+      }`}
+    >
       {/* Top Bar */}
-      <div className="relative z-30 flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md">
+      <div
+        className={`relative z-30 flex items-center justify-between bg-black/80 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md transition-opacity duration-200 ${
+          backdropVisible ? "opacity-100" : "opacity-0"
+        }`}
+      >
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
           aria-label="Đóng"
         >
@@ -626,13 +689,16 @@ export function Lightbox({
         ) : (
           <div
             style={{
-              transform: zoomed
-                ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`
-                : `translate3d(${dragOffset}px, 0, 0)`,
+              transform: flipTransform
+                ? flipTransform
+                : zoomed
+                  ? `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`
+                  : `translate3d(${dragOffset}px, 0, 0)`,
+              opacity: closing ? 0 : 1,
               transition:
                 isDragging || pinchStartDist.current
                   ? "none"
-                  : "transform 0.24s cubic-bezier(0.32, 0.72, 0, 1)",
+                  : "transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease",
             }}
             className="flex h-full w-full items-center justify-center"
           >
@@ -646,7 +712,7 @@ export function Lightbox({
               onLoad={() => setImgLoading(false)}
               onError={() => setImgLoading(false)}
               onDoubleClick={toggleZoomButton}
-              className={`animate-apple-lightbox max-h-full max-w-full object-contain select-none ${
+              className={`max-h-full max-w-full object-contain select-none ${
                 zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
               }`}
             />
@@ -693,7 +759,11 @@ export function Lightbox({
       </div>
 
       {/* Bottom Action Bar (Minimal Apple Photos style) */}
-      <div className="flex items-center justify-between border-t border-white/10 bg-black/85 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md">
+      <div
+        className={`flex items-center justify-between border-t border-white/10 bg-black/85 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md transition-opacity duration-200 ${
+          backdropVisible ? "opacity-100" : "opacity-0"
+        }`}
+      >
         <button
           type="button"
           onClick={handleSaveToPhotos}

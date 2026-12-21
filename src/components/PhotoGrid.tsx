@@ -15,7 +15,7 @@ interface PhotoGridProps {
   onLoadMore: () => void;
   onSetSelectedIds: (next: Set<string>) => void;
   onActivateSelection: (initialId: string) => void;
-  onOpenItem: (index: number) => void;
+  onOpenItem: (index: number, rect: DOMRect) => void;
 }
 
 type VirtualRow =
@@ -441,7 +441,7 @@ export function PhotoGrid({
                         applyRange(globalIndex, globalIndex);
                       }, 300);
                     }}
-                    onClick={() => {
+                    onClick={(e) => {
                       if (longPressFiredRef.current) {
                         longPressFiredRef.current = false;
                         return;
@@ -455,7 +455,10 @@ export function PhotoGrid({
                         onSetSelectedIds(next);
                         return;
                       }
-                      onOpenItem(globalIndex);
+                      onOpenItem(
+                        globalIndex,
+                        e.currentTarget.getBoundingClientRect()
+                      );
                     }}
                     className={`group relative aspect-square w-full overflow-hidden touch-pan-y focus:outline-none ${
                       isSelected ? "bg-transparent" : "bg-[#f5f5f7]"
