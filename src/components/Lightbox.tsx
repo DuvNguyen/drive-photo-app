@@ -646,7 +646,7 @@ export function Lightbox({
           finishSwipeDrag(e.clientX);
         }}
       >
-        {hasPrev && !zoomed && (
+        {hasPrev && !zoomed && !closing && backdropVisible && (
           <button
             type="button"
             onClick={(e) => {
@@ -719,7 +719,7 @@ export function Lightbox({
           </div>
         )}
 
-        {hasNext && !zoomed && (
+        {hasNext && !zoomed && !closing && backdropVisible && (
           <button
             type="button"
             onClick={(e) => {
