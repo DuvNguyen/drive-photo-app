@@ -1981,7 +1981,13 @@ export function GalleryApp() {
 
       {/* Subtle Apple-style Pill Toast */}
       {toastMessage && (
-        <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+14px)] z-[70] flex justify-center px-4">
+        <div
+          className={`pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4 ${
+            lightboxIndex !== null
+              ? "bottom-[calc(env(safe-area-inset-bottom)+132px)]"
+              : "bottom-[calc(env(safe-area-inset-bottom)+84px)]"
+          }`}
+        >
           <div className="animate-apple-pill inline-flex max-w-xs items-center gap-2 rounded-full border border-black/8 bg-white/90 px-4 py-2 text-[13px] font-medium text-[#1d1d1f] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/92 dark:text-white dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)]">
             <Check className="h-3.5 w-3.5 shrink-0 text-[#0066cc] dark:text-[#0a84ff]" />
             <span className="truncate">{toastMessage}</span>
