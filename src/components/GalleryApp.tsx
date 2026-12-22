@@ -115,6 +115,14 @@ export function GalleryApp() {
   const [movingAlbum, setMovingAlbum] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 2400);
+  }, []);
   const [duplicatePrompt, setDuplicatePrompt] = useState<{
     allFiles: File[];
     uniqueFiles: File[];
@@ -309,6 +317,7 @@ export function GalleryApp() {
         return;
       }
       await Promise.all([loadInitialState(), fetchMedia(null, false)]);
+      showToast("Đã đồng bộ thư viện");
     } catch {
       setSyncError("Không thể kết nối máy chủ");
     } finally {
@@ -347,47 +356,64 @@ export function GalleryApp() {
 
   const handleRenameAlbum = async (id: string) => {
     const trimmed = editingAlbumName.trim();
-    if (!trimmed || albumBusyId) return;
-    setAlbumBusyId(id);
+    if (!trimmed) return;
+    const prevFolders = folders;
+    const prevEditingId = editingAlbumId;
+    setFolders((prev) =>
+      prev
+        .map((f) => (f.id === id ? { ...f, name: trimmed } : f))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    );
+    setEditingAlbumId(null);
+    folderCacheRef.current.clear();
+    showToast(`Đã đổi tên thành “${trimmed}”`);
+
     try {
       const res = await fetch(`/api/folders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: trimmed }),
       });
-      if (res.ok) {
-        const { folder } = (await res.json()) as { folder: FolderItem };
-        setFolders((prev) =>
-          prev
-            .map((f) => (f.id === id ? folder : f))
-            .sort((a, b) => a.name.localeCompare(b.name))
-        );
-        setEditingAlbumId(null);
-      }
-    } finally {
-      setAlbumBusyId(null);
+      if (!res.ok) throw new Error("Rename failed");
+      const { folder } = (await res.json()) as { folder: FolderItem };
+      setFolders((prev) =>
+        prev
+          .map((f) => (f.id === id ? folder : f))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      );
+    } catch {
+      setFolders(prevFolders);
+      setEditingAlbumId(prevEditingId);
+      showToast("Không thể đổi tên album");
     }
   };
 
   const handleDeleteAlbum = async (folder: FolderItem) => {
-    if (albumBusyId) return;
-    setAlbumBusyId(folder.id);
+    const prevFolders = folders;
+    const prevItems = items;
+    const prevActiveFolderId = activeFolderId;
+
+    setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+    setItems((prev) =>
+      prev.filter((item) => item.folderId !== folder.driveFolderId)
+    );
+    if (activeFolderId === folder.driveFolderId) {
+      setActiveFolderId(null);
+    }
+    setConfirmDeleteAlbumId(null);
+    folderCacheRef.current.clear();
+    showToast(`Đã xóa album “${folder.name}”`);
+
     try {
       const res = await fetch(`/api/folders/${folder.id}`, {
         method: "DELETE",
       });
-      if (res.ok) {
-        setFolders((prev) => prev.filter((f) => f.id !== folder.id));
-        setItems((prev) =>
-          prev.filter((item) => item.folderId !== folder.driveFolderId)
-        );
-        if (activeFolderId === folder.driveFolderId) {
-          setActiveFolderId(null);
-        }
-        setConfirmDeleteAlbumId(null);
-      }
-    } finally {
-      setAlbumBusyId(null);
+      if (!res.ok) throw new Error("Delete album failed");
+    } catch {
+      setFolders(prevFolders);
+      setItems(prevItems);
+      setActiveFolderId(prevActiveFolderId);
+      showToast("Không thể xóa album, đã hoàn tác");
     }
   };
 
@@ -414,42 +440,46 @@ export function GalleryApp() {
   };
 
   const handleRestoreTrash = async (driveFileId: string) => {
-    if (trashBusyId) return;
-    setTrashBusyId(driveFileId);
+    const target = trashItems.find((i) => i.driveFileId === driveFileId);
+    const prevTrash = trashItems;
+    setTrashItems((prev) =>
+      prev.filter((item) => item.driveFileId !== driveFileId)
+    );
+    folderCacheRef.current.clear();
+    showToast(target ? `Đã khôi phục “${target.name}”` : "Đã khôi phục");
+
     try {
       const res = await fetch("/api/trash", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fileIds: [driveFileId] }),
       });
-      if (res.ok) {
-        setTrashItems((prev) =>
-          prev.filter((item) => item.driveFileId !== driveFileId)
-        );
-        await Promise.all([loadInitialState(), fetchMedia(null, false)]);
-      }
-    } finally {
-      setTrashBusyId(null);
+      if (!res.ok) throw new Error("Restore failed");
+      void Promise.all([loadInitialState(), fetchMedia(activeFolderId, false)]);
+    } catch {
+      setTrashItems(prevTrash);
+      showToast("Không thể khôi phục, đã hoàn tác");
     }
   };
 
   const handlePermanentDeleteTrash = async (driveFileId: string) => {
-    if (trashBusyId) return;
-    setTrashBusyId(driveFileId);
+    const prevTrash = trashItems;
+    setTrashItems((prev) =>
+      prev.filter((item) => item.driveFileId !== driveFileId)
+    );
+    setConfirmPermDeleteId(null);
+    showToast("Đã xóa vĩnh viễn");
+
     try {
       const res = await fetch("/api/trash", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fileIds: [driveFileId] }),
       });
-      if (res.ok) {
-        setTrashItems((prev) =>
-          prev.filter((item) => item.driveFileId !== driveFileId)
-        );
-        setConfirmPermDeleteId(null);
-      }
-    } finally {
-      setTrashBusyId(null);
+      if (!res.ok) throw new Error("Permanent delete failed");
+    } catch {
+      setTrashItems(prevTrash);
+      showToast("Không thể xóa vĩnh viễn, đã hoàn tác");
     }
   };
 
@@ -485,11 +515,7 @@ export function GalleryApp() {
         : idsToMove.length > 1
           ? `Đã thêm ${idsToMove.length} mục vào “${targetAlbumName}”`
           : `Đã thêm vào “${targetAlbumName}”`;
-    setToastMessage(msg);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 2400);
+    showToast(msg);
 
     const shouldRemoveFromCurrentView =
       Boolean(activeFolderId) && activeFolderId !== optimisticFolderId;
@@ -835,23 +861,32 @@ export function GalleryApp() {
   };
 
   const handleBatchDelete = async () => {
-    if (selectedIds.size === 0 || deletingBatch) return;
-    setDeletingBatch(true);
+    if (selectedIds.size === 0) return;
+    const idsToDelete = Array.from(selectedIds);
+    const deletedSet = new Set(idsToDelete);
+    const prevItems = items;
+
+    setItems((prev) => prev.filter((item) => !deletedSet.has(item.id)));
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+    setDeleteSheetOpen(false);
+    folderCacheRef.current.clear();
+    showToast(
+      idsToDelete.length > 1
+        ? `Đã xóa ${idsToDelete.length} mục`
+        : "Đã chuyển vào Đã xóa gần đây"
+    );
+
     try {
-      const idsToDelete = Array.from(selectedIds);
       const res = await fetch("/api/media/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: idsToDelete }),
       });
-      if (!res.ok) return;
-      const deletedSet = new Set(idsToDelete);
-      setItems((prev) => prev.filter((item) => !deletedSet.has(item.id)));
-      setSelectedIds(new Set());
-      setSelectionMode(false);
-      setDeleteSheetOpen(false);
-    } finally {
-      setDeletingBatch(false);
+      if (!res.ok) throw new Error("Batch delete failed");
+    } catch {
+      setItems(prevItems);
+      showToast("Không thể xóa, đã hoàn tác");
     }
   };
 
@@ -871,6 +906,7 @@ export function GalleryApp() {
         ? prev.filter((item) => item.id !== id)
         : updateList(prev)
     );
+    showToast(nextFavorite ? "Đã thêm vào Yêu thích" : "Đã bỏ khỏi Yêu thích");
 
     // Sync in-memory caches optimistically
     for (const [key, cached] of folderCacheRef.current.entries()) {
@@ -895,12 +931,15 @@ export function GalleryApp() {
             item.id === id ? { ...item, isFavorite: !nextFavorite } : item
           )
         );
+        showToast("Không thể cập nhật Yêu thích");
       });
   };
 
   const handleDeleteSingle = async (id: string) => {
-    const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
-    if (!res.ok) return;
+    const prevItems = items;
+    const prevLightboxIndex = lightboxIndex;
+    const prevOriginRect = lightboxOriginRect;
+
     setItems((prev) => {
       const next = prev.filter((item) => item.id !== id);
       if (next.length === 0) {
@@ -910,6 +949,18 @@ export function GalleryApp() {
       }
       return next;
     });
+    folderCacheRef.current.clear();
+    showToast("Đã chuyển vào Đã xóa gần đây");
+
+    try {
+      const res = await fetch(`/api/media/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Delete failed");
+    } catch {
+      setItems(prevItems);
+      setLightboxIndex(prevLightboxIndex);
+      setLightboxOriginRect(prevOriginRect);
+      showToast("Không thể xóa ảnh, đã hoàn tác");
+    }
   };
 
   return (
