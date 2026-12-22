@@ -452,34 +452,75 @@ export function GalleryApp() {
   };
 
   const handleMoveToAlbum = async (targetFolderId: string) => {
-    if (!moveTargetIds || moveTargetIds.length === 0 || movingAlbum) return;
-    setMovingAlbum(true);
+    if (!moveTargetIds || moveTargetIds.length === 0) return;
+    const idsToMove = [...moveTargetIds];
+    const movedSet = new Set(idsToMove);
+    const optimisticFolderId =
+      targetFolderId === "__root__"
+        ? (rootFolder?.driveFolderId ?? "__root__")
+        : targetFolderId;
+
+    // Snapshot for rollback if background request fails
+    const prevItems = items;
+    const prevLightboxIndex = lightboxIndex;
+
+    // 1. Optimistic UI: close modal & update state immediately (0ms perceived latency)
+    setMoveTargetIds(null);
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    folderCacheRef.current.clear();
+
+    const shouldRemoveFromCurrentView =
+      Boolean(activeFolderId) && activeFolderId !== optimisticFolderId;
+
+    setItems((prev) =>
+      shouldRemoveFromCurrentView
+        ? prev.filter((item) => !movedSet.has(item.id))
+        : prev.map((item) =>
+            movedSet.has(item.id)
+              ? { ...item, folderId: optimisticFolderId }
+              : item
+          )
+    );
+
+    if (shouldRemoveFromCurrentView && lightboxIndex !== null) {
+      const remainingCount = prevItems.filter(
+        (item) => !movedSet.has(item.id)
+      ).length;
+      if (remainingCount === 0) {
+        setLightboxIndex(null);
+        setLightboxOriginRect(null);
+      } else if (lightboxIndex >= remainingCount) {
+        setLightboxIndex(remainingCount - 1);
+      }
+    }
+
+    // 2. Sync Google Drive & Postgres in background
     try {
       const res = await fetch("/api/media/move", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: moveTargetIds, targetFolderId }),
+        body: JSON.stringify({ ids: idsToMove, targetFolderId }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { targetFolderId?: string };
-        const finalFolderId = data.targetFolderId ?? targetFolderId;
-        const movedSet = new Set(moveTargetIds);
-        setItems((prev) =>
-          activeFolderId && activeFolderId !== finalFolderId
-            ? prev.filter((item) => !movedSet.has(item.id))
-            : prev.map((item) =>
-                movedSet.has(item.id)
-                  ? { ...item, folderId: finalFolderId }
-                  : item
-              )
-        );
-        folderCacheRef.current.clear();
-        setMoveTargetIds(null);
-        setSelectionMode(false);
-        setSelectedIds(new Set());
+      if (!res.ok) {
+        throw new Error("Move failed");
       }
-    } finally {
-      setMovingAlbum(false);
+      const data = (await res.json()) as { targetFolderId?: string };
+      const finalFolderId = data.targetFolderId ?? optimisticFolderId;
+      if (finalFolderId !== optimisticFolderId) {
+        setItems((prev) =>
+          prev.map((item) =>
+            movedSet.has(item.id)
+              ? { ...item, folderId: finalFolderId }
+              : item
+          )
+        );
+      }
+    } catch {
+      // Rollback UI if network or Drive API failed
+      setItems(prevItems);
+      setLightboxIndex(prevLightboxIndex);
+      setSyncError("Không thể chuyển vào album, đã hoàn tác lại.");
     }
   };
 
