@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Cloud,
+  Film,
   Folder,
   Loader2,
   MoreHorizontal,
@@ -103,9 +104,17 @@ export function GalleryApp() {
       name: string;
       mimeType: string;
       sizeBytes: number;
+      thumbnailLink?: string | null;
       isFolder: boolean;
     }>
   >([]);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [selectedTrashIds, setSelectedTrashIds] = useState<Set<string>>(
+    new Set()
+  );
+  const [trashDeleteSheet, setTrashDeleteSheet] = useState<
+    "selected" | "all" | null
+  >(null);
   const [loadingTrash, setLoadingTrash] = useState(false);
   const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
   const [confirmPermDeleteId, setConfirmPermDeleteId] = useState<string | null>(
@@ -418,7 +427,10 @@ export function GalleryApp() {
   };
 
   const openTrashView = async () => {
-    setSettingsView("trash");
+    setSettingsOpen(false);
+    setTrashOpen(true);
+    setSelectedTrashIds(new Set());
+    setTrashDeleteSheet(null);
     setConfirmPermDeleteId(null);
     setLoadingTrash(true);
     try {
@@ -430,12 +442,72 @@ export function GalleryApp() {
           name: string;
           mimeType: string;
           sizeBytes: number;
+          thumbnailLink?: string | null;
           isFolder: boolean;
         }>;
       };
       setTrashItems(data.items ?? []);
     } finally {
       setLoadingTrash(false);
+    }
+  };
+
+  const handleBatchRestoreTrash = async (idsToRestore: string[]) => {
+    if (idsToRestore.length === 0) return;
+    const restoreSet = new Set(idsToRestore);
+    const prevTrash = trashItems;
+
+    setTrashItems((prev) =>
+      prev.filter((item) => !restoreSet.has(item.driveFileId))
+    );
+    setSelectedTrashIds(new Set());
+    folderCacheRef.current.clear();
+    showToast(
+      idsToRestore.length > 1
+        ? `Đã khôi phục ${idsToRestore.length} mục`
+        : "Đã khôi phục"
+    );
+
+    try {
+      const res = await fetch("/api/trash", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileIds: idsToRestore }),
+      });
+      if (!res.ok) throw new Error("Restore failed");
+      void Promise.all([loadInitialState(), fetchMedia(activeFolderId, false)]);
+    } catch {
+      setTrashItems(prevTrash);
+      showToast("Không thể khôi phục, đã hoàn tác");
+    }
+  };
+
+  const handleBatchPermanentDeleteTrash = async (idsToDelete: string[]) => {
+    if (idsToDelete.length === 0) return;
+    const deleteSet = new Set(idsToDelete);
+    const prevTrash = trashItems;
+
+    setTrashItems((prev) =>
+      prev.filter((item) => !deleteSet.has(item.driveFileId))
+    );
+    setSelectedTrashIds(new Set());
+    setTrashDeleteSheet(null);
+    showToast(
+      idsToDelete.length > 1
+        ? `Đã xóa vĩnh viễn ${idsToDelete.length} mục`
+        : "Đã xóa vĩnh viễn"
+    );
+
+    try {
+      const res = await fetch("/api/trash", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileIds: idsToDelete }),
+      });
+      if (!res.ok) throw new Error("Permanent delete failed");
+    } catch {
+      setTrashItems(prevTrash);
+      showToast("Không thể xóa vĩnh viễn, đã hoàn tác");
     }
   };
 
@@ -2028,6 +2100,211 @@ export function GalleryApp() {
           onAddToAlbum={(id) => setMoveTargetIds([id])}
           onToggleFavorite={handleToggleFavorite}
         />
+      )}
+
+      {/* Fullscreen iPhone Photos-style Recently Deleted View */}
+      {trashOpen && (
+        <div className="animate-apple-fade fixed inset-0 z-40 flex flex-col bg-white text-[#1d1d1f] dark:bg-black dark:text-white">
+          <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[#e0e0e0] bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-white/12 dark:bg-black/85">
+            <button
+              type="button"
+              onClick={() => {
+                setTrashOpen(false);
+                setSelectedTrashIds(new Set());
+                setSettingsOpen(true);
+              }}
+              className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc] dark:text-[#0a84ff]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Cài đặt
+            </button>
+
+            <div className="text-center">
+              <p className="text-[15px] font-semibold tracking-[-0.02em]">
+                Đã xóa gần đây
+              </p>
+              <p className="text-[11px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
+                {trashItems.length} mục
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={trashItems.length === 0}
+              onClick={() => {
+                if (selectedTrashIds.size === trashItems.length) {
+                  setSelectedTrashIds(new Set());
+                } else {
+                  setSelectedTrashIds(
+                    new Set(trashItems.map((i) => i.driveFileId))
+                  );
+                }
+              }}
+              className="text-[14px] font-medium text-[#0066cc] disabled:opacity-35 dark:text-[#0a84ff]"
+            >
+              {selectedTrashIds.size === trashItems.length &&
+              trashItems.length > 0
+                ? "Bỏ chọn"
+                : "Chọn tất cả"}
+            </button>
+          </header>
+
+          <div className="flex-1 overflow-y-auto pb-24">
+            {loadingTrash ? (
+              <div className="flex min-h-[50vh] items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-[#7a7a7a] dark:text-[#ebebf5]/65" />
+              </div>
+            ) : trashItems.length === 0 ? (
+              <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
+                <Trash2
+                  className="mb-3 h-9 w-9 text-[#7a7a7a] dark:text-[#ebebf5]/65"
+                  strokeWidth={1.25}
+                />
+                <p className="text-[16px] font-semibold">Thùng rác trống</p>
+              </div>
+            ) : (
+              <div className="mx-auto grid max-w-7xl grid-cols-3 gap-0.5 sm:grid-cols-4 md:grid-cols-6">
+                {trashItems.map((item) => {
+                  const selected = selectedTrashIds.has(item.driveFileId);
+                  const isVid = item.mimeType.startsWith("video/");
+                  return (
+                    <button
+                      key={item.driveFileId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTrashIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(item.driveFileId)) {
+                            next.delete(item.driveFileId);
+                          } else {
+                            next.add(item.driveFileId);
+                          }
+                          return next;
+                        });
+                      }}
+                      className="group relative aspect-square overflow-hidden bg-[#f5f5f7] text-left dark:bg-[#1c1c1e]"
+                    >
+                      {item.thumbnailLink ? (
+                        <img
+                          src={item.thumbnailLink}
+                          alt={item.name}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className={`h-full w-full object-cover transition duration-150 ${
+                            selected ? "scale-92 opacity-85" : ""
+                          }`}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-[#7a7a7a] dark:text-[#ebebf5]/65">
+                          {item.isFolder ? (
+                            <Folder className="h-6 w-6" />
+                          ) : (
+                            <Film className="h-6 w-6" />
+                          )}
+                          <span className="line-clamp-2 text-center text-[10px]">
+                            {item.name}
+                          </span>
+                        </div>
+                      )}
+
+                      {isVid && (
+                        <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+                          <Film className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+
+                      <span
+                        className={`absolute right-1.5 bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] transition ${
+                          selected
+                            ? "border-white bg-[#0066cc] text-white dark:bg-[#0a84ff]"
+                            : "border-white/90 bg-black/25 text-transparent"
+                        }`}
+                      >
+                        <Check className="h-3 w-3 stroke-[2.75]" />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {trashItems.length > 0 && (
+            <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 flex items-center justify-between border-t border-[#e0e0e0] bg-white/90 px-5 py-3 backdrop-blur-xl dark:border-white/12 dark:bg-[#1c1c1e]/90">
+              <button
+                type="button"
+                onClick={() =>
+                  setTrashDeleteSheet(
+                    selectedTrashIds.size > 0 ? "selected" : "all"
+                  )
+                }
+                className="text-[14px] font-medium text-[#1d1d1f] transition active:opacity-60 dark:text-white"
+              >
+                {selectedTrashIds.size > 0
+                  ? `Xóa (${selectedTrashIds.size})`
+                  : "Xóa tất cả"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleBatchRestoreTrash(
+                    selectedTrashIds.size > 0
+                      ? Array.from(selectedTrashIds)
+                      : trashItems.map((i) => i.driveFileId)
+                  )
+                }
+                className="text-[14px] font-semibold text-[#0066cc] transition active:opacity-60 dark:text-[#0a84ff]"
+              >
+                {selectedTrashIds.size > 0
+                  ? `Khôi phục (${selectedTrashIds.size})`
+                  : "Khôi phục tất cả"}
+              </button>
+            </div>
+          )}
+
+          {trashDeleteSheet && (
+            <div
+              className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+              onClick={() => setTrashDeleteSheet(null)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
+              >
+                <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl dark:border-white/12 dark:bg-[#1c1c1e]/95">
+                  <div className="border-b border-[#f0f0f0] px-4 py-3 text-center dark:border-white/10">
+                    <p className="text-xs font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
+                      {trashDeleteSheet === "selected"
+                        ? `Xóa vĩnh viễn ${selectedTrashIds.size} mục? Thao tác này không thể hoàn tác.`
+                        : `Xóa vĩnh viễn tất cả ${trashItems.length} mục? Thao tác này không thể hoàn tác.`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleBatchPermanentDeleteTrash(
+                        trashDeleteSheet === "selected"
+                          ? Array.from(selectedTrashIds)
+                          : trashItems.map((i) => i.driveFileId)
+                      )
+                    }
+                    className="w-full px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] dark:text-white dark:active:bg-[#2c2c2e]"
+                  >
+                    Xóa vĩnh viễn
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTrashDeleteSheet(null)}
+                  className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] dark:border-white/12 dark:bg-[#1c1c1e]/95 dark:text-[#0a84ff] dark:active:bg-[#2c2c2e]"
+                >
+                  Hủy
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Subtle Apple-style Pill Toast */}

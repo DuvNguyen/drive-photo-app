@@ -19,6 +19,7 @@ export async function GET() {
       mimeType: f.mimeType ?? "application/octet-stream",
       sizeBytes: Number(f.size ?? 0),
       createdAt: f.createdTime ?? null,
+      thumbnailLink: f.thumbnailLink ?? null,
       isFolder: f.mimeType === "application/vnd.google-apps.folder",
     }));
 
