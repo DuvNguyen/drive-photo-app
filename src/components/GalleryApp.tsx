@@ -113,6 +113,8 @@ export function GalleryApp() {
   );
   const [moveTargetIds, setMoveTargetIds] = useState<string[] | null>(null);
   const [movingAlbum, setMovingAlbum] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [duplicatePrompt, setDuplicatePrompt] = useState<{
     allFiles: File[];
     uniqueFiles: File[];
@@ -469,6 +471,25 @@ export function GalleryApp() {
     setSelectionMode(false);
     setSelectedIds(new Set());
     folderCacheRef.current.clear();
+
+    const targetAlbumName =
+      targetFolderId === "__root__"
+        ? null
+        : (folders.find((f) => f.driveFolderId === targetFolderId)?.name ??
+          "Album");
+    const msg =
+      targetAlbumName === null
+        ? idsToMove.length > 1
+          ? `Đã gỡ ${idsToMove.length} mục khỏi album`
+          : "Đã gỡ khỏi album"
+        : idsToMove.length > 1
+          ? `Đã thêm ${idsToMove.length} mục vào “${targetAlbumName}”`
+          : `Đã thêm vào “${targetAlbumName}”`;
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 2400);
 
     const shouldRemoveFromCurrentView =
       Boolean(activeFolderId) && activeFolderId !== optimisticFolderId;
@@ -1956,6 +1977,16 @@ export function GalleryApp() {
           onAddToAlbum={(id) => setMoveTargetIds([id])}
           onToggleFavorite={handleToggleFavorite}
         />
+      )}
+
+      {/* Subtle Apple-style Pill Toast */}
+      {toastMessage && (
+        <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+14px)] z-[70] flex justify-center px-4">
+          <div className="animate-apple-pill inline-flex max-w-xs items-center gap-2 rounded-full border border-black/8 bg-white/90 px-4 py-2 text-[13px] font-medium text-[#1d1d1f] shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/92 dark:text-white dark:shadow-[0_8px_28px_rgba(0,0,0,0.5)]">
+            <Check className="h-3.5 w-3.5 shrink-0 text-[#0066cc] dark:text-[#0a84ff]" />
+            <span className="truncate">{toastMessage}</span>
+          </div>
+        </div>
       )}
     </div>
   );
