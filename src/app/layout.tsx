@@ -55,7 +55,10 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -64,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="vi"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-white text-[#1d1d1f] selection:bg-[#0066cc] selection:text-white">
+      <body className="min-h-full bg-white text-[#1d1d1f] selection:bg-[#0066cc] selection:text-white dark:bg-black dark:text-[#f5f5f7] dark:selection:bg-[#0a84ff]">
         {children}
       </body>
     </html>

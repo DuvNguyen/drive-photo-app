@@ -439,58 +439,76 @@ export function Lightbox({
     }
   };
 
+  const glassCircleClass =
+    "border border-black/8 bg-white/80 text-[#1d1d1f] shadow-[0_4px_20px_rgba(0,0,0,0.08)] backdrop-blur-xl transition hover:bg-white active:scale-95 dark:border-white/15 dark:bg-[#1c1c1e]/80 dark:text-white dark:shadow-[0_4px_20px_rgba(0,0,0,0.45)] dark:hover:bg-[#2c2c2e]/90";
+
+  const glassPillClass =
+    "border border-black/8 bg-white/80 text-[#1d1d1f] shadow-[0_4px_20px_rgba(0,0,0,0.08)] backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/80 dark:text-white dark:shadow-[0_4px_20px_rgba(0,0,0,0.45)]";
+
+  const scrubStart = Math.max(0, index - 10);
+  const scrubEnd = Math.min(items.length, index + 11);
+  const scrubItems = items.slice(scrubStart, scrubEnd);
+
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col text-white transition-colors duration-250 ${
-        backdropVisible ? "bg-black" : "bg-black/0"
+      className={`fixed inset-0 z-50 flex flex-col transition-colors duration-250 ${
+        !backdropVisible
+          ? "bg-black/0"
+          : chromeHidden
+            ? "bg-black text-white"
+            : "bg-white text-[#1d1d1f] dark:bg-black dark:text-white"
       }`}
     >
-      {/* Top Bar (floating overlay so photo can fill 100% screen) */}
+      {/* Top Bar (floating Liquid Glass pills) */}
       <div
-        className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-black/75 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3 backdrop-blur-md transition-opacity duration-200 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-2 transition-opacity duration-200 ${
           backdropVisible && !chromeHidden
             ? "opacity-100"
-            : "pointer-events-none opacity-0"
+            : "opacity-0"
         }`}
       >
         <button
           type="button"
           onClick={handleClose}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          className={`pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${glassCircleClass}`}
           aria-label="Đóng"
         >
-          <X className="h-5 w-5" />
+          <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <div className="min-w-0 px-3 text-center">
-          <p className="truncate text-xs font-medium text-white/90">
+        <div
+          className={`pointer-events-auto min-w-0 max-w-[62%] rounded-full px-4 py-1.5 text-center ${glassPillClass}`}
+        >
+          <p className="truncate text-[13px] font-semibold tracking-[-0.016em]">
+            {item.filename}
+          </p>
+          <p className="truncate text-[11px] text-[#7a7a7a] dark:text-white/60">
             {formatDate(item.takenAt ?? item.createdAt)}
           </p>
-          <p className="truncate text-[11px] text-white/55">{item.filename}</p>
         </div>
 
-        <div className="relative">
+        <div className="pointer-events-auto relative shrink-0">
           <button
             type="button"
             onClick={() => setMenuOpen((m) => !m)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+            className={`flex h-10 w-10 items-center justify-center rounded-full ${glassCircleClass}`}
             aria-label="Tùy chọn"
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
 
           {menuOpen && (
-            <div className="animate-apple-pill absolute right-0 mt-2 w-52 overflow-hidden rounded-[16px] border border-white/15 bg-[#1d1d1f]/95 shadow-2xl backdrop-blur-xl">
+            <div className="animate-apple-pill absolute right-0 mt-2 w-52 overflow-hidden rounded-[16px] border border-[#e0e0e0] bg-white/95 text-[#1d1d1f] shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/95 dark:text-white">
               <button
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
                   handleSaveToPhotos();
                 }}
-                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-medium text-white transition hover:bg-white/10"
+                className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-medium transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
               >
                 <span>Chia sẻ / Lưu vào Ảnh</span>
-                <Share className="h-4 w-4 text-white/70" />
+                <Share className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
               </button>
 
               {!isVideo && (
@@ -500,10 +518,10 @@ export function Lightbox({
                     handleCopyImage();
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
                 >
                   <span>{copied ? "Đã sao chép" : "Sao chép ảnh"}</span>
-                  <Copy className="h-4 w-4 text-white/70" />
+                  <Copy className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
                 </button>
               )}
 
@@ -511,10 +529,10 @@ export function Lightbox({
                 href={`/api/media/${item.id}/download?download=1`}
                 download={item.filename}
                 onClick={() => setMenuOpen(false)}
-                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
               >
                 <span>Tải bản gốc</span>
-                <Download className="h-4 w-4 text-white/70" />
+                <Download className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
               </a>
 
               {onToggleFavorite && (
@@ -524,14 +542,14 @@ export function Lightbox({
                     onToggleFavorite(item.id);
                     setMenuOpen(false);
                   }}
-                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
                 >
                   <span>{item.isFavorite ? "Bỏ yêu thích" : "Yêu thích"}</span>
                   <Heart
                     className={`h-4 w-4 ${
                       item.isFavorite
-                        ? "fill-[#2997ff] text-[#2997ff]"
-                        : "text-white/70"
+                        ? "fill-[#0066cc] text-[#0066cc] dark:fill-[#0a84ff] dark:text-[#0a84ff]"
+                        : "text-[#7a7a7a] dark:text-white/70"
                     }`}
                   />
                 </button>
@@ -544,10 +562,10 @@ export function Lightbox({
                     setMenuOpen(false);
                     onAddToAlbum(item.id);
                   }}
-                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
                 >
                   <span>Thêm vào Album</span>
-                  <FolderPlus className="h-4 w-4 text-white/70" />
+                  <FolderPlus className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
                 </button>
               )}
 
@@ -558,13 +576,13 @@ export function Lightbox({
                     setMenuOpen(false);
                     toggleZoomButton();
                   }}
-                  className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
                 >
                   <span>{zoomed ? "Thu nhỏ" : "Phóng to"}</span>
                   {zoomed ? (
-                    <ZoomOut className="h-4 w-4 text-white/70" />
+                    <ZoomOut className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
                   ) : (
-                    <ZoomIn className="h-4 w-4 text-white/70" />
+                    <ZoomIn className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
                   )}
                 </button>
               )}
@@ -575,10 +593,10 @@ export function Lightbox({
                   setMenuOpen(false);
                   setShowInfo((s) => !s);
                 }}
-                className="flex w-full items-center justify-between border-b border-white/10 px-4 py-3 text-left text-[13px] font-normal text-white transition hover:bg-white/10"
+                className="flex w-full items-center justify-between border-b border-[#f0f0f0] px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:border-white/10 dark:hover:bg-white/10"
               >
                 <span>Thông tin</span>
-                <Info className="h-4 w-4 text-white/70" />
+                <Info className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
               </button>
 
               {onDelete && (
@@ -588,10 +606,10 @@ export function Lightbox({
                     setMenuOpen(false);
                     setConfirmDelete(true);
                   }}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[13px] font-normal text-white/85 transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[13px] font-normal transition hover:bg-[#f5f5f7] dark:hover:bg-white/10"
                 >
                   <span>Xóa</span>
-                  <Trash2 className="h-4 w-4 text-white/70" />
+                  <Trash2 className="h-4 w-4 text-[#7a7a7a] dark:text-white/70" />
                 </button>
               )}
             </div>
@@ -661,7 +679,7 @@ export function Lightbox({
               e.stopPropagation();
               goPrev();
             }}
-            className="absolute left-3 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+            className={`absolute left-3 z-20 hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full sm:flex ${glassCircleClass}`}
             aria-label="Ảnh trước"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -670,7 +688,7 @@ export function Lightbox({
 
         {imgLoading && !isVideo && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <Loader2 className="h-7 w-7 animate-spin text-white/70" />
+            <Loader2 className="h-7 w-7 animate-spin text-[#7a7a7a] dark:text-white/70" />
           </div>
         )}
 
@@ -750,7 +768,7 @@ export function Lightbox({
               e.stopPropagation();
               goNext();
             }}
-            className="absolute right-3 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+            className={`absolute right-3 z-20 hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full sm:flex ${glassCircleClass}`}
             aria-label="Ảnh tiếp theo"
           >
             <ChevronRight className="h-5 w-5" />
@@ -758,117 +776,178 @@ export function Lightbox({
         )}
 
         {showInfo && !chromeHidden && (
-          <div className="animate-apple-pill absolute right-4 bottom-24 left-4 z-30 mx-auto mb-[env(safe-area-inset-bottom)] max-w-sm rounded-2xl border border-[#E6E4DD]/20 bg-white p-4 text-[#1C1B19] shadow-xl">
+          <div className="animate-apple-pill absolute right-4 bottom-36 left-4 z-30 mx-auto mb-[env(safe-area-inset-bottom)] max-w-sm rounded-[18px] border border-[#e0e0e0] bg-white/95 p-4 text-[#1d1d1f] shadow-xl backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/95 dark:text-[#f5f5f7]">
             <p className="truncate text-sm font-semibold">{item.filename}</p>
-            <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#78756E]">
+            <div className="mt-2 grid grid-cols-2 gap-y-1 text-xs text-[#7a7a7a] dark:text-[#98989d]">
               <span>Ngày chụp</span>
-              <span className="text-right text-[#1C1B19]">
+              <span className="text-right text-[#1d1d1f] dark:text-[#f5f5f7]">
                 {formatDate(item.takenAt ?? item.createdAt)}
               </span>
               <span>Dung lượng</span>
-              <span className="text-right text-[#1C1B19]">
+              <span className="text-right text-[#1d1d1f] dark:text-[#f5f5f7]">
                 {formatBytes(item.sizeBytes)}
               </span>
               <span>Kích thước</span>
-              <span className="text-right text-[#1C1B19]">
+              <span className="text-right text-[#1d1d1f] dark:text-[#f5f5f7]">
                 {item.width && item.height
                   ? `${item.width} × ${item.height}`
                   : "—"}
               </span>
               <span>Định dạng</span>
-              <span className="text-right text-[#1C1B19]">{item.mimeType}</span>
+              <span className="text-right text-[#1d1d1f] dark:text-[#f5f5f7]">
+                {item.mimeType}
+              </span>
             </div>
           </div>
         )}
       </div>
 
-      {/* Bottom Action Bar (floating overlay) */}
+      {/* Bottom Scrubber Strip + Floating Liquid Glass Toolbar */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-white/10 bg-black/75 px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-md transition-opacity duration-200 ${
-          backdropVisible && !chromeHidden
-            ? "opacity-100"
-            : "pointer-events-none opacity-0"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2.5 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] transition-opacity duration-200 ${
+          backdropVisible && !chromeHidden ? "opacity-100" : "opacity-0"
         }`}
       >
-        <button
-          type="button"
-          onClick={handleSaveToPhotos}
-          disabled={sharing}
-          className="inline-grid place-items-center rounded-full bg-[#2997ff] px-4 py-2 text-xs font-semibold text-white transition active:scale-95 disabled:opacity-60"
-        >
-          <span className={`col-start-1 row-start-1 flex items-center gap-2 ${sharing ? "invisible" : ""}`}>
-            <Share className="h-4 w-4" />
-            Chia sẻ
-          </span>
-          {sharing && (
-            <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
-          )}
-        </button>
+        {items.length > 1 && !zoomed && (
+          <div className="pointer-events-auto flex max-w-full items-center justify-center gap-1 overflow-hidden px-2 py-1">
+            {scrubItems.map((thumb, offset) => {
+              const realIdx = scrubStart + offset;
+              const active = realIdx === index;
+              return (
+                <button
+                  key={thumb.id}
+                  type="button"
+                  onClick={() => {
+                    if (realIdx !== index) {
+                      resetTransform();
+                      setConfirmDelete(false);
+                      setMenuOpen(false);
+                      onChangeIndex(realIdx);
+                    }
+                  }}
+                  className={`relative shrink-0 overflow-hidden rounded-[4px] bg-[#f5f5f7] transition-all duration-200 dark:bg-[#2c2c2e] ${
+                    active
+                      ? "mx-1 h-10 w-8 scale-105 ring-2 ring-[#1d1d1f]/25 dark:ring-white/45"
+                      : "h-8 w-5 opacity-80 hover:opacity-100"
+                  }`}
+                  aria-label={thumb.filename}
+                >
+                  {thumb.thumbUrl && (
+                    <img
+                      src={thumb.thumbUrl}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {!isVideo && (
+        <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3">
+          {/* Left: Share circle */}
           <button
             type="button"
-            onClick={handleCopyImage}
-            className="inline-grid place-items-center rounded-full bg-white/12 px-3.5 py-2 text-xs font-medium text-white/90 transition hover:bg-white/20 active:scale-95"
+            onClick={handleSaveToPhotos}
+            disabled={sharing}
+            className={`inline-grid h-11 w-11 shrink-0 place-items-center rounded-full disabled:opacity-60 ${glassCircleClass}`}
+            aria-label="Chia sẻ"
           >
-            <span className={`col-start-1 row-start-1 flex items-center gap-1.5 ${copied ? "invisible" : ""}`}>
-              <Copy className="h-3.5 w-3.5" />
-              Sao chép
-            </span>
-            {copied && (
-              <Check className="col-start-1 row-start-1 h-4 w-4 text-white" />
+            <Share
+              className={`col-start-1 row-start-1 h-5 w-5 ${sharing ? "invisible" : ""}`}
+            />
+            {sharing && (
+              <Loader2 className="col-start-1 row-start-1 h-5 w-5 animate-spin" />
             )}
           </button>
-        )}
 
-        {onToggleFavorite && (
-          <button
-            type="button"
-            onClick={() => onToggleFavorite(item.id)}
-            className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 ${
-              item.isFavorite
-                ? "bg-[#2997ff]/20 text-[#2997ff]"
-                : "bg-white/12 text-white/85 hover:bg-white/20"
-            }`}
-            aria-label="Yêu thích"
+          {/* Center: Liquid Glass Action Pill */}
+          <div
+            className={`flex h-11 items-center gap-1 rounded-full px-2 ${glassPillClass}`}
           >
-            <Heart
-              className={`h-4 w-4 transition-transform ${
-                item.isFavorite ? "scale-110 fill-[#2997ff]" : ""
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(item.id)}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 ${
+                  item.isFavorite
+                    ? "text-[#0066cc] dark:text-[#0a84ff]"
+                    : "hover:bg-black/5 dark:hover:bg-white/10"
+                }`}
+                aria-label="Yêu thích"
+              >
+                <Heart
+                  className={`h-[19px] w-[19px] transition-transform ${
+                    item.isFavorite ? "scale-110 fill-current" : ""
+                  }`}
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowInfo((s) => !s)}
+              className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 ${
+                showInfo
+                  ? "bg-[#1d1d1f] text-white dark:bg-white dark:text-[#1d1d1f]"
+                  : "hover:bg-black/5 dark:hover:bg-white/10"
               }`}
-            />
-          </button>
-        )}
+              aria-label="Thông tin"
+            >
+              <Info className="h-[19px] w-[19px]" />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setShowInfo((s) => !s)}
-          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
-            showInfo
-              ? "bg-white text-[#1d1d1f]"
-              : "bg-white/12 text-white/85 hover:bg-white/20"
-          }`}
-          aria-label="Thông tin"
-        >
-          <Info className="h-4 w-4" />
-        </button>
+            {!isVideo && (
+              <button
+                type="button"
+                onClick={handleCopyImage}
+                className="inline-grid h-9 w-9 place-items-center rounded-full transition hover:bg-black/5 active:scale-95 dark:hover:bg-white/10"
+                aria-label="Sao chép ảnh"
+              >
+                <Copy
+                  className={`col-start-1 row-start-1 h-[18px] w-[18px] ${copied ? "invisible" : ""}`}
+                />
+                {copied && (
+                  <Check className="col-start-1 row-start-1 h-[18px] w-[18px] text-[#0066cc] dark:text-[#0a84ff]" />
+                )}
+              </button>
+            )}
 
-        {onDelete && (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-white/85 transition hover:bg-white/25 active:scale-95"
-            aria-label="Xóa ảnh"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
+            {onAddToAlbum && (
+              <button
+                type="button"
+                onClick={() => onAddToAlbum(item.id)}
+                className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5 active:scale-95 dark:hover:bg-white/10"
+                aria-label="Thêm vào Album"
+              >
+                <FolderPlus className="h-[19px] w-[19px]" />
+              </button>
+            )}
+          </div>
+
+          {/* Right: Trash circle */}
+          {onDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${glassCircleClass}`}
+              aria-label="Xóa ảnh"
+            >
+              <Trash2 className="h-5 w-5" />
+            </button>
+          ) : (
+            <div className="h-11 w-11 shrink-0" />
+          )}
+        </div>
       </div>
 
       {/* Apple-style Delete Action Sheet inside Lightbox */}
       {confirmDelete && onDelete && (
         <div
-          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/50 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/45 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!deleting) setConfirmDelete(false);
           }}
@@ -877,9 +956,9 @@ export function Lightbox({
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-[18px] border border-white/15 bg-[#1d1d1f]/95 backdrop-blur-xl">
-              <div className="border-b border-white/10 px-4 py-3 text-center">
-                <p className="text-xs font-medium text-white/65">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl dark:border-white/15 dark:bg-[#1c1c1e]/95">
+              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center dark:border-white/10">
+                <p className="text-xs font-medium text-[#7a7a7a] dark:text-white/65">
                   Chuyển vào Đã xóa gần đây?
                 </p>
               </div>
@@ -895,7 +974,7 @@ export function Lightbox({
                     setDeleting(false);
                   }
                 }}
-                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-white transition active:bg-white/10 disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50 dark:text-white dark:active:bg-white/10"
               >
                 <span className={`col-start-1 row-start-1 ${deleting ? "invisible" : ""}`}>
                   Xóa
@@ -909,7 +988,7 @@ export function Lightbox({
               type="button"
               disabled={deleting}
               onClick={() => setConfirmDelete(false)}
-              className="w-full rounded-[18px] border border-white/15 bg-[#1d1d1f]/95 py-3.5 text-[15px] font-semibold text-[#2997ff] backdrop-blur-xl transition active:bg-white/10 disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50 dark:border-white/15 dark:bg-[#1c1c1e]/95 dark:text-[#0a84ff] dark:active:bg-white/10"
             >
               Hủy
             </button>

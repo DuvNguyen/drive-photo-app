@@ -851,9 +851,9 @@ export function GalleryApp() {
   };
 
   return (
-    <div className="min-h-screen bg-white pb-24 text-[#1d1d1f]">
+    <div className="min-h-screen bg-white pb-24 dark:bg-black text-[#1d1d1f]">
       {/* Sticky Apple-inspired Header */}
-      <header className="safe-top sticky top-0 z-30 border-b border-[#e0e0e0] bg-white/85 backdrop-blur-xl">
+      <header className="safe-top sticky top-0 z-30 border-b border-[#e0e0e0] bg-white/85 dark:bg-black/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
           <div className="min-w-0">
             <h1 className="text-[21px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
@@ -909,7 +909,7 @@ export function GalleryApp() {
               }}
               className={`h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-normal tracking-[-0.016em] transition active:scale-95 ${
                 selectionMode
-                  ? "bg-[#1d1d1f] text-white"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
                   : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"
               }`}
             >
@@ -964,7 +964,7 @@ export function GalleryApp() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                 !favoriteOnly && activeFolderId === null
-                  ? "bg-[#1d1d1f] text-white"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
                   : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
               }`}
             >
@@ -978,7 +978,7 @@ export function GalleryApp() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                 favoriteOnly
-                  ? "bg-[#1d1d1f] text-white"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
                   : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
               }`}
             >
@@ -994,7 +994,7 @@ export function GalleryApp() {
                 }}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                   !favoriteOnly && activeFolderId === folder.driveFolderId
-                    ? "bg-[#1d1d1f] text-white"
+                    ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
                     : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
                 }`}
               >
@@ -1008,7 +1008,7 @@ export function GalleryApp() {
                 setNewAlbumName("");
                 setCreatingAlbum(true);
               }}
-              className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
+              className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 dark:bg-[#1c1c1e] py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
             >
               + Album mới
             </button>
@@ -1034,7 +1034,7 @@ export function GalleryApp() {
               {syncError.toLowerCase().includes("scope") && (
                 <a
                   href="/api/auth/google"
-                  className="rounded-full bg-[#1C1B19] px-3 py-1 font-medium text-white"
+                  className="rounded-full bg-[#0066cc] px-3 py-1 font-medium text-white"
                 >
                   Cấp quyền lại
                 </a>
@@ -1051,21 +1051,21 @@ export function GalleryApp() {
         )}
 
         {connected === false && (
-          <div className="mx-4 my-6 flex items-center justify-between gap-4 rounded-3xl border border-[#E6E4DD] bg-white p-5 shadow-xs sm:mx-0">
+          <div className="mx-4 my-6 flex items-center justify-between gap-4 rounded-3xl border border-[#e0e0e0] bg-white p-5 shadow-xs dark:border-[#38383a] dark:bg-[#1c1c1e] sm:mx-0">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F7F6F2] text-[#1C1B19]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f5f5f7] text-[#1d1d1f] dark:bg-[#2c2c2e] dark:text-[#f5f5f7]">
                 <Cloud className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#1C1B19]">
+                <p className="text-sm font-semibold text-[#1d1d1f]">
                   Google Drive
                 </p>
-                <p className="text-xs text-[#78756E]">Chưa kết nối tài khoản</p>
+                <p className="text-xs text-[#7a7a7a]">Chưa kết nối tài khoản</p>
               </div>
             </div>
             <a
               href="/api/auth/google"
-              className="shrink-0 rounded-full bg-[#1C1B19] px-4 py-2 text-xs font-medium text-white transition active:scale-95"
+              className="shrink-0 rounded-full bg-[#0066cc] px-4 py-2 text-xs font-medium text-white transition active:scale-95"
             >
               Kết nối
             </a>
@@ -1097,7 +1097,7 @@ export function GalleryApp() {
 
       {/* Floating Apple Photos-style Multi-Select Bar */}
       {selectionMode && (
-        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-[calc(100%-2rem)] max-w-sm items-center justify-between rounded-full border border-[#e0e0e0] bg-white/92 px-3 py-2 backdrop-blur-xl">
+        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-[calc(100%-2rem)] max-w-sm items-center justify-between rounded-full border border-[#e0e0e0] bg-white/92 dark:bg-[#1c1c1e]/92 px-3 py-2 backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setSaveSheetOpen(true)}
@@ -1150,7 +1150,7 @@ export function GalleryApp() {
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
               <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
                 <p className="text-xs font-medium text-[#7a7a7a]">
                   Chuyển {selectedIds.size} mục vào Đã xóa gần đây?
@@ -1174,7 +1174,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setDeleteSheetOpen(false)}
               disabled={deletingBatch}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
             >
               Hủy
             </button>
@@ -1194,7 +1194,7 @@ export function GalleryApp() {
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
               <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
                 <p className="text-xs font-medium text-[#7a7a7a]">
                   Lưu {selectedIds.size} mục đã chọn
@@ -1234,7 +1234,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setSaveSheetOpen(false)}
               disabled={savingToPhotos || zipping}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
             >
               Hủy
             </button>
@@ -1251,7 +1251,7 @@ export function GalleryApp() {
           }}
         >
           <div
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#f0f0f0] px-4 py-3">
@@ -1396,7 +1396,7 @@ export function GalleryApp() {
                                     onChange={(e) =>
                                       setEditingAlbumName(e.target.value)
                                     }
-                                    className="h-8 w-full rounded-lg bg-white px-2.5 text-[13px] text-[#1d1d1f] ring-1 ring-[#e0e0e0] focus:outline-none"
+                                    className="h-8 w-full rounded-lg bg-white px-2.5 dark:bg-[#2c2c2e] text-[13px] text-[#1d1d1f] ring-1 ring-[#e0e0e0] focus:outline-none"
                                     autoFocus
                                   />
                                   <button
@@ -1432,7 +1432,7 @@ export function GalleryApp() {
                                           onClick={() =>
                                             handleDeleteAlbum(folder)
                                           }
-                                          className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white disabled:opacity-40"
+                                          className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f] disabled:opacity-40"
                                         >
                                           {isBusy ? "..." : "Xác nhận"}
                                         </button>
@@ -1518,7 +1518,7 @@ export function GalleryApp() {
                                           item.driveFileId
                                         )
                                       }
-                                      className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white disabled:opacity-40"
+                                      className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f] disabled:opacity-40"
                                     >
                                       {isBusy ? "..." : "Xóa hẳn"}
                                     </button>
@@ -1681,7 +1681,7 @@ export function GalleryApp() {
           <form
             onSubmit={handleCreateAlbum}
             onClick={(e) => e.stopPropagation()}
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
           >
             <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
               <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
@@ -1729,14 +1729,14 @@ export function GalleryApp() {
       {/* Apple-style Move to Album Modal */}
       {moveTargetIds && (
         <div
-          className="animate-apple-fade fixed inset-0 z-50 flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
+          className="animate-apple-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/35 px-3 pt-3 pb-4 backdrop-blur-xs sm:items-center sm:pb-3"
           onClick={() => {
             if (!movingAlbum) setMoveTargetIds(null);
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
           >
             <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
               <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
@@ -1798,7 +1798,7 @@ export function GalleryApp() {
             onClick={(e) => e.stopPropagation()}
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 backdrop-blur-xl">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
               <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
                 <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                   Phát hiện {duplicatePrompt.duplicateFiles.length} ảnh trùng tên
@@ -1883,7 +1883,7 @@ export function GalleryApp() {
               type="button"
               disabled={overwritingDupes}
               onClick={() => setDuplicatePrompt(null)}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
             >
               Hủy
             </button>

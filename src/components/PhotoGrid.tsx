@@ -295,7 +295,7 @@ export function PhotoGrid({
   if (items.length === 0) {
     if (initialLoading || loadingMore) {
       return (
-        <div className="flex min-h-[45vh] items-center justify-center text-[#7a7a7a]">
+        <div className="flex min-h-[45vh] items-center justify-center text-[#7a7a7a] dark:text-[#98989d]">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       );
@@ -304,10 +304,10 @@ export function PhotoGrid({
     return (
       <div className="mx-auto flex min-h-[45vh] max-w-sm flex-col items-center justify-center px-6 text-center">
         <ImageIcon
-          className="mb-3 h-9 w-9 text-[#7a7a7a]"
+          className="mb-3 h-9 w-9 text-[#7a7a7a] dark:text-[#98989d]"
           strokeWidth={1.25}
         />
-        <p className="text-[17px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
+        <p className="text-[17px] font-semibold tracking-[-0.022em] text-[#1d1d1f] dark:text-[#f5f5f7]">
           Chưa có ảnh nào
         </p>
       </div>
@@ -372,7 +372,7 @@ export function PhotoGrid({
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
-                <span className="text-[13px] font-semibold tracking-[-0.016em] text-[#7a7a7a]">
+                <span className="text-[13px] font-semibold tracking-[-0.016em] text-[#7a7a7a] dark:text-[#98989d]">
                   {row.label}
                 </span>
               </div>
@@ -461,7 +461,7 @@ export function PhotoGrid({
                       );
                     }}
                     className={`group relative aspect-square w-full overflow-hidden touch-pan-y focus:outline-none ${
-                      isSelected ? "bg-transparent" : "bg-[#f5f5f7]"
+                      isSelected ? "bg-transparent" : "bg-[#f5f5f7] dark:bg-[#1c1c1e]"
                     }`}
                   >
                     {item.thumbUrl ? (
@@ -471,7 +471,7 @@ export function PhotoGrid({
                         isSelected={isSelected}
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[#7a7a7a]">
+                      <div className="flex h-full w-full items-center justify-center text-[#7a7a7a] dark:text-[#98989d]">
                         <ImageIcon className="h-6 w-6" strokeWidth={1.5} />
                       </div>
                     )}
@@ -491,7 +491,7 @@ export function PhotoGrid({
                       <span
                         className={`absolute right-1.5 bottom-1.5 flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
                           isSelected
-                            ? "border-white bg-[#0066cc] text-white"
+                            ? "border-white bg-[#0066cc] text-white dark:bg-[#0a84ff]"
                             : "border-white/90 bg-black/25 text-transparent"
                         }`}
                       >
@@ -507,7 +507,7 @@ export function PhotoGrid({
       </div>
 
       {loadingMore && (
-        <div className="flex items-center justify-center py-6 text-[#78756E]">
+        <div className="flex items-center justify-center py-6 text-[#7a7a7a] dark:text-[#98989d]">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
       )}
