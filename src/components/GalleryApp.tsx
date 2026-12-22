@@ -18,6 +18,15 @@ import {
   X,
 } from "lucide-react";
 import type { FolderItem, MediaItem, UploadTask } from "@/types/gallery";
+import {
+  clearAllLocalCache,
+  clearFeedCache,
+  estimateCacheUsage,
+  getCachedFeed,
+  getCachedMeta,
+  setCachedFeed,
+  setCachedMeta,
+} from "@/lib/idb-cache";
 import { PhotoGrid } from "./PhotoGrid";
 import { Lightbox } from "./Lightbox";
 import { UploadQueue } from "./UploadQueue";
@@ -159,6 +168,7 @@ export function GalleryApp() {
     Array<{ id: string; name: string }>
   >([]);
   const [loadingPicker, setLoadingPicker] = useState(false);
+  const [cacheSizeLabel, setCacheSizeLabel] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderCacheRef = useRef<
@@ -178,30 +188,29 @@ export function GalleryApp() {
     }
   }, []);
 
-  // Hydrate cached gallery snapshot on cold open for instant first paint
+  // Hydrate cached gallery metadata & top window from IndexedDB on cold open
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("drive-photos-snapshot-v1");
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as {
-        savedAt: number;
-        items: MediaItem[];
-        folders: FolderItem[];
-      };
-      if (Date.now() - parsed.savedAt < 40 * 60 * 1000 && parsed.items?.length) {
-        setItems(parsed.items);
-        setInitialLoading(false);
-        folderCacheRef.current.set("__all__", {
-          items: parsed.items,
-          nextCursor: null,
-        });
-        if (parsed.folders?.length) {
-          setFolders(parsed.folders);
-        }
+    let active = true;
+    (async () => {
+      const [meta, feed] = await Promise.all([
+        getCachedMeta(),
+        getCachedFeed("__all__::"),
+      ]);
+      if (!active) return;
+      if (meta) {
+        if (meta.folders.length > 0) setFolders(meta.folders);
+        if (meta.accountEmail) setAccountEmail(meta.accountEmail);
       }
-    } catch {
-      // Ignore corrupt cache
-    }
+      if (feed && feed.items.length > 0) {
+        folderCacheRef.current.set("__all__::", feed);
+        setItems((prev) => (prev.length === 0 ? feed.items : prev));
+        setNextCursor((prev) => prev ?? feed.nextCursor);
+        setInitialLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const fetchMedia = useCallback(
@@ -211,27 +220,42 @@ export function GalleryApp() {
         : activeFolderId ?? "__all__";
       const cacheKey = `${scopeKey}::${searchQuery.trim()}`;
 
+      mediaAbortRef.current?.abort();
+      const controller = new AbortController();
+      mediaAbortRef.current = controller;
+
       if (!append) {
         const cached = folderCacheRef.current.get(cacheKey);
         if (cached) {
           setItems(cached.items);
           setNextCursor(cached.nextCursor);
           setInitialLoading(false);
-        } else if ((activeFolderId || favoriteOnly) && !searchQuery.trim()) {
-          const allCached = folderCacheRef.current.get("__all__::");
-          if (allCached) {
-            const matching = allCached.items.filter((item) =>
-              favoriteOnly ? item.isFavorite : item.folderId === activeFolderId
-            );
-            setItems(matching);
-            setInitialLoading(matching.length === 0);
+        } else {
+          if ((activeFolderId || favoriteOnly) && !searchQuery.trim()) {
+            const allCached = folderCacheRef.current.get("__all__::");
+            if (allCached) {
+              const matching = allCached.items.filter((item) =>
+                favoriteOnly
+                  ? item.isFavorite
+                  : item.folderId === activeFolderId
+              );
+              setItems(matching);
+              setInitialLoading(matching.length === 0);
+            }
+          }
+          if (!searchQuery.trim()) {
+            void getCachedFeed(cacheKey).then((idbFeed) => {
+              if (controller.signal.aborted || !idbFeed) return;
+              if (!folderCacheRef.current.has(cacheKey)) {
+                folderCacheRef.current.set(cacheKey, idbFeed);
+                setItems(idbFeed.items);
+                setNextCursor(idbFeed.nextCursor);
+                setInitialLoading(false);
+              }
+            });
           }
         }
       }
-
-      mediaAbortRef.current?.abort();
-      const controller = new AbortController();
-      mediaAbortRef.current = controller;
 
       setLoadingMore(true);
       try {
@@ -256,19 +280,8 @@ export function GalleryApp() {
             items: nextItems,
             nextCursor: data.nextCursor,
           });
-          if (!activeFolderId && !favoriteOnly && !searchQuery.trim() && !append) {
-            try {
-              localStorage.setItem(
-                "drive-photos-snapshot-v1",
-                JSON.stringify({
-                  savedAt: Date.now(),
-                  items: nextItems.slice(0, 36),
-                  folders,
-                })
-              );
-            } catch {
-              // Ignore storage quota errors
-            }
+          if (!searchQuery.trim() && !append) {
+            void setCachedFeed(cacheKey, nextItems, data.nextCursor);
           }
           return nextItems;
         });
@@ -280,7 +293,7 @@ export function GalleryApp() {
         setInitialLoading(false);
       }
     },
-    [activeFolderId, favoriteOnly, searchQuery, folders]
+    [activeFolderId, favoriteOnly, searchQuery]
   );
 
   const loadInitialState = useCallback(async () => {
@@ -289,6 +302,7 @@ export function GalleryApp() {
       fetch("/api/folders"),
     ]);
 
+    let nextEmail: string | null = null;
     if (statusRes.ok) {
       const status = (await statusRes.json()) as {
         connected: boolean;
@@ -296,13 +310,16 @@ export function GalleryApp() {
       };
       setConnected(status.connected);
       setAccountEmail(status.email);
+      nextEmail = status.email;
     } else {
       setConnected(false);
     }
 
     if (foldersRes.ok) {
       const folderData = (await foldersRes.json()) as { folders: FolderItem[] };
-      setFolders(folderData.folders ?? []);
+      const nextFolders = folderData.folders ?? [];
+      setFolders(nextFolders);
+      void setCachedMeta(nextFolders, nextEmail);
     }
   }, []);
 
@@ -411,6 +428,7 @@ export function GalleryApp() {
     }
     setConfirmDeleteAlbumId(null);
     folderCacheRef.current.clear();
+    void clearFeedCache();
     showToast(`Đã xóa album “${folder.name}”`);
 
     try {
@@ -573,6 +591,7 @@ export function GalleryApp() {
     setSelectionMode(false);
     setSelectedIds(new Set());
     folderCacheRef.current.clear();
+    void clearFeedCache();
 
     const targetAlbumName =
       targetFolderId === "__root__"
@@ -648,6 +667,7 @@ export function GalleryApp() {
     setSettingsView("main");
     setEditingAlbumId(null);
     setConfirmDeleteAlbumId(null);
+    void estimateCacheUsage().then(setCacheSizeLabel);
     if (!connected) return;
     setLoadingSettings(true);
     try {
@@ -943,6 +963,7 @@ export function GalleryApp() {
     setSelectionMode(false);
     setDeleteSheetOpen(false);
     folderCacheRef.current.clear();
+    void clearFeedCache();
     showToast(
       idsToDelete.length > 1
         ? `Đã xóa ${idsToDelete.length} mục`
@@ -1022,6 +1043,7 @@ export function GalleryApp() {
       return next;
     });
     folderCacheRef.current.clear();
+    void clearFeedCache();
     showToast("Đã chuyển vào Đã xóa gần đây");
 
     try {
@@ -1825,6 +1847,29 @@ export function GalleryApp() {
                       <span className="font-medium">Đã xóa gần đây</span>
                       <ChevronRight className="h-4 w-4 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
                     </button>
+
+                    <div className="flex items-center justify-between rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75 px-3 py-2.5 text-[13px]">
+                      <span className="font-medium text-[#1d1d1f] dark:text-white">
+                        Bộ nhớ đệm
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
+                          {cacheSizeLabel ?? "—"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await clearAllLocalCache();
+                            folderCacheRef.current.clear();
+                            setCacheSizeLabel("0 MB");
+                            showToast("Đã xóa bộ nhớ đệm");
+                          }}
+                          className="font-medium text-[#0066cc] transition active:opacity-60 dark:text-[#0a84ff]"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
 
                     <div className="flex items-center justify-between border-t border-[#f0f0f0] dark:border-white/10 pt-3 text-[12px]">
                       <span className="truncate text-[#7a7a7a] dark:text-[#ebebf5]/65">

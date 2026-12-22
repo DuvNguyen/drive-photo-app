@@ -1,6 +1,6 @@
-const SHELL_CACHE = "drive-photos-shell-v4";
+const SHELL_CACHE = "drive-photos-shell-v5";
 const THUMB_CACHE = "drive-photos-thumbs-v1";
-const MAX_CACHED_THUMBS = 300; // ~7-9 MB max on 64GB iPhone
+const MAX_CACHED_THUMBS = 100; // ~2 MB max; older thumbnails evict as you scroll
 const SHELL_ASSETS = [
   "/manifest.webmanifest",
   "/icon-192.png",
