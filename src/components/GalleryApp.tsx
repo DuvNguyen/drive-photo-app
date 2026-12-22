@@ -851,18 +851,18 @@ export function GalleryApp() {
   };
 
   return (
-    <div className="min-h-screen bg-white pb-24 dark:bg-black text-[#1d1d1f]">
+    <div className="min-h-screen bg-white pb-24 dark:bg-black text-[#1d1d1f] dark:text-white">
       {/* Sticky Apple-inspired Header */}
-      <header className="safe-top sticky top-0 z-30 border-b border-[#e0e0e0] bg-white/85 dark:bg-black/80 backdrop-blur-xl">
+      <header className="safe-top sticky top-0 z-30 border-b border-[#e0e0e0] dark:border-white/12 bg-white/85 dark:bg-black/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
           <div className="min-w-0">
-            <h1 className="text-[21px] font-semibold tracking-[-0.022em] text-[#1d1d1f]">
+            <h1 className="text-[21px] font-semibold tracking-[-0.022em] text-[#1d1d1f] dark:text-white">
               Thư viện
             </h1>
             {accountEmail && (
               <a
                 href="/api/auth/google"
-                className="block truncate text-[12px] tracking-[-0.01em] text-[#7a7a7a] hover:text-[#0066cc]"
+                className="block truncate text-[12px] tracking-[-0.01em] text-[#7a7a7a] dark:text-[#ebebf5]/65 hover:text-[#0066cc] dark:hover:text-[#0a84ff]"
               >
                 {accountEmail}
               </a>
@@ -873,7 +873,7 @@ export function GalleryApp() {
             <button
               type="button"
               onClick={() => setSearchOpen((s) => !s)}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white transition hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c] active:scale-95"
               aria-label="Tìm kiếm"
             >
               <Search className="h-3.5 w-3.5" />
@@ -883,7 +883,7 @@ export function GalleryApp() {
               type="button"
               onClick={handleSync}
               disabled={syncing || !connected}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white transition hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c] active:scale-95 disabled:opacity-40"
               aria-label="Đồng bộ Drive"
             >
               <RefreshCw
@@ -894,7 +894,7 @@ export function GalleryApp() {
             <button
               type="button"
               onClick={openSettings}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white transition hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c] active:scale-95"
               aria-label="Cài đặt"
             >
               <Settings className="h-3.5 w-3.5" />
@@ -909,8 +909,8 @@ export function GalleryApp() {
               }}
               className={`h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-normal tracking-[-0.016em] transition active:scale-95 ${
                 selectionMode
-                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
-                  : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#636366]/75 dark:text-white"
+                  : "bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c]"
               }`}
             >
               {selectionMode ? "Xong" : "Chọn"}
@@ -920,7 +920,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={!connected}
-              className="h-8 whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-normal tracking-[-0.016em] text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-4 text-[13px] font-normal tracking-[-0.016em] text-white transition hover:bg-[#0071e3] dark:hover:bg-[#409cff] active:scale-95 disabled:opacity-40"
             >
               Tải lên
             </button>
@@ -930,21 +930,21 @@ export function GalleryApp() {
         {/* Collapsible Search Bar */}
         {searchOpen && (
           <div className="animate-apple-pill mx-auto max-w-7xl px-4 pb-3">
-            <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f5f7] px-3 py-2">
-              <Search className="h-4 w-4 text-[#7a7a7a]" />
+            <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 px-3 py-2">
+              <Search className="h-4 w-4 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm theo tên ảnh..."
-                className="w-full bg-transparent text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                className="w-full bg-transparent text-[14px] text-[#1d1d1f] dark:text-white placeholder:text-[#7a7a7a] dark:placeholder:text-[#ebebf5]/45 focus:outline-none"
                 autoFocus
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="text-[#7a7a7a] hover:text-[#1d1d1f]"
+                  className="text-[#7a7a7a] dark:text-[#ebebf5]/65 hover:text-[#1d1d1f] dark:hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -964,8 +964,8 @@ export function GalleryApp() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                 !favoriteOnly && activeFolderId === null
-                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
-                  : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#636366]/75 dark:text-white"
+                  : "bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#333333] dark:text-[#ebebf5]/90 hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c]"
               }`}
             >
               Tất cả
@@ -978,8 +978,8 @@ export function GalleryApp() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                 favoriteOnly
-                  ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
-                  : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
+                  ? "bg-[#1d1d1f] text-white dark:bg-[#636366]/75 dark:text-white"
+                  : "bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#333333] dark:text-[#ebebf5]/90 hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c]"
               }`}
             >
               Yêu thích
@@ -994,8 +994,8 @@ export function GalleryApp() {
                 }}
                 className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-normal tracking-[-0.01em] transition ${
                   !favoriteOnly && activeFolderId === folder.driveFolderId
-                    ? "bg-[#1d1d1f] text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f]"
-                    : "bg-[#f5f5f7] text-[#333333] hover:bg-[#e8e8ed]"
+                    ? "bg-[#1d1d1f] text-white dark:bg-[#636366]/75 dark:text-white"
+                    : "bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#333333] dark:text-[#ebebf5]/90 hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c]"
                 }`}
               >
                 {folder.name}
@@ -1008,7 +1008,7 @@ export function GalleryApp() {
                 setNewAlbumName("");
                 setCreatingAlbum(true);
               }}
-              className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] bg-white px-3.5 dark:bg-[#1c1c1e] py-1.5 text-[12px] font-normal text-[#0066cc] transition hover:bg-[#f5f5f7]"
+              className="shrink-0 whitespace-nowrap rounded-full border border-[#e0e0e0] dark:border-white/12 bg-white px-3.5 dark:bg-[#1c1c1e] py-1.5 text-[12px] font-normal text-[#0066cc] dark:text-[#0a84ff] transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
             >
               + Album mới
             </button>
@@ -1034,7 +1034,7 @@ export function GalleryApp() {
               {syncError.toLowerCase().includes("scope") && (
                 <a
                   href="/api/auth/google"
-                  className="rounded-full bg-[#0066cc] px-3 py-1 font-medium text-white"
+                  className="rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-3 py-1 font-medium text-white"
                 >
                   Cấp quyền lại
                 </a>
@@ -1051,21 +1051,21 @@ export function GalleryApp() {
         )}
 
         {connected === false && (
-          <div className="mx-4 my-6 flex items-center justify-between gap-4 rounded-3xl border border-[#e0e0e0] bg-white p-5 shadow-xs dark:border-[#38383a] dark:bg-[#1c1c1e] sm:mx-0">
+          <div className="mx-4 my-6 flex items-center justify-between gap-4 rounded-3xl border border-[#e0e0e0] dark:border-white/12 bg-white p-5 dark:bg-[#1c1c1e] shadow-xs sm:mx-0">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f5f5f7] text-[#1d1d1f] dark:bg-[#2c2c2e] dark:text-[#f5f5f7]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white">
                 <Cloud className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#1d1d1f]">
+                <p className="text-sm font-semibold text-[#1d1d1f] dark:text-white">
                   Google Drive
                 </p>
-                <p className="text-xs text-[#7a7a7a]">Chưa kết nối tài khoản</p>
+                <p className="text-xs text-[#7a7a7a] dark:text-[#ebebf5]/65">Chưa kết nối tài khoản</p>
               </div>
             </div>
             <a
               href="/api/auth/google"
-              className="shrink-0 rounded-full bg-[#0066cc] px-4 py-2 text-xs font-medium text-white transition active:scale-95"
+              className="shrink-0 rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-4 py-2 text-xs font-medium text-white transition active:scale-95"
             >
               Kết nối
             </a>
@@ -1097,18 +1097,18 @@ export function GalleryApp() {
 
       {/* Floating Apple Photos-style Multi-Select Bar */}
       {selectionMode && (
-        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-[calc(100%-2rem)] max-w-sm items-center justify-between rounded-full border border-[#e0e0e0] bg-white/92 dark:bg-[#1c1c1e]/92 px-3 py-2 backdrop-blur-xl">
+        <div className="animate-apple-pill fixed inset-x-0 bottom-5 z-40 mx-auto mb-[env(safe-area-inset-bottom)] flex w-[calc(100%-2rem)] max-w-sm items-center justify-between rounded-full border border-[#e0e0e0] dark:border-white/12 bg-white/92 dark:bg-[#1c1c1e]/92 px-3 py-2 backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setSaveSheetOpen(true)}
             disabled={selectedIds.size === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0066cc] text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-35"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0066cc] dark:bg-[#0a84ff] text-white transition hover:bg-[#0071e3] dark:hover:bg-[#409cff] active:scale-95 disabled:opacity-35"
             aria-label="Chia sẻ hoặc lưu"
           >
             <Share className="h-4 w-4" />
           </button>
 
-          <span className="whitespace-nowrap text-[13px] font-semibold tracking-[-0.016em] text-[#1d1d1f]">
+          <span className="whitespace-nowrap text-[13px] font-semibold tracking-[-0.016em] text-[#1d1d1f] dark:text-white">
             {selectedIds.size > 0
               ? `Đã chọn ${selectedIds.size} mục`
               : "Chọn mục"}
@@ -1119,7 +1119,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setMoveTargetIds(Array.from(selectedIds))}
               disabled={selectedIds.size === 0}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-35"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white transition hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c] active:scale-95 disabled:opacity-35"
               aria-label="Thêm vào Album"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -1129,7 +1129,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setDeleteSheetOpen(true)}
               disabled={selectedIds.size === 0}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] text-[#1d1d1f] transition hover:bg-[#e8e8ed] active:scale-95 disabled:opacity-35"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#1d1d1f] dark:text-white transition hover:bg-[#e8e8ed] dark:hover:bg-[#3a3a3c] active:scale-95 disabled:opacity-35"
               aria-label="Xóa"
             >
               <Trash2 className="h-4 w-4" />
@@ -1150,9 +1150,9 @@ export function GalleryApp() {
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
-              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
-                <p className="text-xs font-medium text-[#7a7a7a]">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3 text-center">
+                <p className="text-xs font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                   Chuyển {selectedIds.size} mục vào Đã xóa gần đây?
                 </p>
               </div>
@@ -1160,7 +1160,7 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchDelete}
                 disabled={deletingBatch}
-                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-semibold text-[#1d1d1f] dark:text-white transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
               >
                 <span className={`col-start-1 row-start-1 ${deletingBatch ? "invisible" : ""}`}>
                   Xóa {selectedIds.size} mục
@@ -1174,7 +1174,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setDeleteSheetOpen(false)}
               disabled={deletingBatch}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] backdrop-blur-xl transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
             >
               Hủy
             </button>
@@ -1194,9 +1194,9 @@ export function GalleryApp() {
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
-              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
-                <p className="text-xs font-medium text-[#7a7a7a]">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3 text-center">
+                <p className="text-xs font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                   Lưu {selectedIds.size} mục đã chọn
                 </p>
               </div>
@@ -1205,7 +1205,7 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchSaveToPhotos}
                 disabled={savingToPhotos || zipping}
-                className="grid w-full place-items-center border-b border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
               >
                 <span className={`col-start-1 row-start-1 ${savingToPhotos ? "invisible" : ""}`}>
                   Lưu vào Ảnh
@@ -1219,7 +1219,7 @@ export function GalleryApp() {
                 type="button"
                 onClick={handleBatchZip}
                 disabled={savingToPhotos || zipping}
-                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] dark:text-white transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
               >
                 <span className={`col-start-1 row-start-1 ${zipping ? "invisible" : ""}`}>
                   Tải file ZIP
@@ -1234,7 +1234,7 @@ export function GalleryApp() {
               type="button"
               onClick={() => setSaveSheetOpen(false)}
               disabled={savingToPhotos || zipping}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] backdrop-blur-xl transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
             >
               Hủy
             </button>
@@ -1251,15 +1251,15 @@ export function GalleryApp() {
           }}
         >
           <div
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#f0f0f0] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3">
               {settingsView === "picker" ? (
                 <button
                   type="button"
                   onClick={navigatePickerBack}
-                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc]"
+                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc] dark:text-[#0a84ff]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   {pickerPath.length > 1
@@ -1275,20 +1275,20 @@ export function GalleryApp() {
                     setConfirmDeleteAlbumId(null);
                     setConfirmPermDeleteId(null);
                   }}
-                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc]"
+                  className="flex items-center gap-0.5 text-[14px] font-medium text-[#0066cc] dark:text-[#0a84ff]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Cài đặt
                 </button>
               ) : (
-                <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
                   Cài đặt
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f5f5f7] text-[#7a7a7a] hover:text-[#1d1d1f]"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 text-[#7a7a7a] dark:text-[#ebebf5]/65 hover:text-[#1d1d1f] dark:hover:text-white"
                 aria-label="Đóng"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1302,17 +1302,17 @@ export function GalleryApp() {
                     key={pickerPath[pickerPath.length - 1]?.id}
                     className="animate-apple-slide-right space-y-3"
                   >
-                    <p className="truncate text-[12px] font-medium text-[#7a7a7a]">
+                    <p className="truncate text-[12px] font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                       {pickerPath.map((p) => p.name).join(" / ")}
                     </p>
 
-                    <div className="max-h-56 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                    <div className="max-h-56 divide-y divide-[#f0f0f0] dark:divide-white/10 overflow-y-auto rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75">
                       {loadingPicker ? (
-                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                           Đang tải thư mục...
                         </div>
                       ) : pickerFolders.length === 0 ? (
-                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                           Không có thư mục con
                         </div>
                       ) : (
@@ -1324,17 +1324,17 @@ export function GalleryApp() {
                               key={folder.id}
                               type="button"
                               onClick={() => browsePickerFolder(folder)}
-                              className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                              className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] dark:text-white transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
                             >
                               <span className="flex min-w-0 items-center gap-2">
-                                <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                                <Folder className="h-4 w-4 shrink-0 text-[#0066cc] dark:text-[#0a84ff]" />
                                 <span className="truncate">{folder.name}</span>
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
                                 {isCurrentRoot && (
-                                  <Check className="h-4 w-4 text-[#0066cc]" />
+                                  <Check className="h-4 w-4 text-[#0066cc] dark:text-[#0a84ff]" />
                                 )}
-                                <ChevronRight className="h-4 w-4 text-[#7a7a7a]" />
+                                <ChevronRight className="h-4 w-4 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
                               </span>
                             </button>
                           );
@@ -1352,7 +1352,7 @@ export function GalleryApp() {
                             handleSaveRoot({ driveFolderId: current.id });
                           }
                         }}
-                        className="w-full rounded-full bg-[#0066cc] py-2.5 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                        className="w-full rounded-full bg-[#0066cc] dark:bg-[#0a84ff] py-2.5 text-[13px] font-medium text-white transition hover:bg-[#0071e3] dark:hover:bg-[#409cff] active:scale-95 disabled:opacity-40"
                       >
                         {savingRoot
                           ? "Đang lưu..."
@@ -1362,12 +1362,12 @@ export function GalleryApp() {
                   </div>
                 ) : settingsView === "albums" ? (
                   <div className="animate-apple-slide-right space-y-3">
-                    <p className="text-[12px] font-medium text-[#7a7a7a]">
+                    <p className="text-[12px] font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                       Danh sách Album ({folders.length})
                     </p>
-                    <div className="max-h-64 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                    <div className="max-h-64 divide-y divide-[#f0f0f0] dark:divide-white/10 overflow-y-auto rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75">
                       {folders.length === 0 ? (
-                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                           Chưa có album nào
                         </div>
                       ) : (
@@ -1396,28 +1396,28 @@ export function GalleryApp() {
                                     onChange={(e) =>
                                       setEditingAlbumName(e.target.value)
                                     }
-                                    className="h-8 w-full rounded-lg bg-white px-2.5 dark:bg-[#2c2c2e] text-[13px] text-[#1d1d1f] ring-1 ring-[#e0e0e0] focus:outline-none"
+                                    className="h-8 w-full rounded-lg bg-white px-2.5 dark:bg-[#2c2c2e] text-[13px] text-[#1d1d1f] dark:text-white ring-1 ring-[#e0e0e0] dark:ring-white/15 focus:outline-none"
                                     autoFocus
                                   />
                                   <button
                                     type="submit"
                                     disabled={isBusy || !editingAlbumName.trim()}
-                                    className="h-8 shrink-0 rounded-full bg-[#0066cc] px-3 text-[12px] font-medium text-white disabled:opacity-40"
+                                    className="h-8 shrink-0 rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-3 text-[12px] font-medium text-white disabled:opacity-40"
                                   >
                                     Lưu
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setEditingAlbumId(null)}
-                                    className="h-8 px-1.5 text-[12px] text-[#7a7a7a]"
+                                    className="h-8 px-1.5 text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65"
                                   >
                                     Hủy
                                   </button>
                                 </form>
                               ) : (
                                 <>
-                                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-[#1d1d1f]">
-                                    <Folder className="h-4 w-4 shrink-0 text-[#7a7a7a]" />
+                                  <span className="flex min-w-0 items-center gap-2 text-[13px] text-[#1d1d1f] dark:text-white">
+                                    <Folder className="h-4 w-4 shrink-0 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
                                     <span className="truncate">
                                       {folder.name}
                                     </span>
@@ -1432,7 +1432,7 @@ export function GalleryApp() {
                                           onClick={() =>
                                             handleDeleteAlbum(folder)
                                           }
-                                          className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f] disabled:opacity-40"
+                                          className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-white dark:text-black disabled:opacity-40"
                                         >
                                           {isBusy ? "..." : "Xác nhận"}
                                         </button>
@@ -1441,7 +1441,7 @@ export function GalleryApp() {
                                           onClick={() =>
                                             setConfirmDeleteAlbumId(null)
                                           }
-                                          className="text-[#7a7a7a]"
+                                          className="text-[#7a7a7a] dark:text-[#ebebf5]/65"
                                         >
                                           Hủy
                                         </button>
@@ -1455,7 +1455,7 @@ export function GalleryApp() {
                                             setEditingAlbumId(folder.id);
                                             setEditingAlbumName(folder.name);
                                           }}
-                                          className="font-medium text-[#0066cc]"
+                                          className="font-medium text-[#0066cc] dark:text-[#0a84ff]"
                                         >
                                           Sửa
                                         </button>
@@ -1465,7 +1465,7 @@ export function GalleryApp() {
                                             setEditingAlbumId(null);
                                             setConfirmDeleteAlbumId(folder.id);
                                           }}
-                                          className="font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
+                                          className="font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65 hover:text-[#1d1d1f] dark:hover:text-white"
                                         >
                                           Xóa
                                         </button>
@@ -1482,16 +1482,16 @@ export function GalleryApp() {
                   </div>
                 ) : settingsView === "trash" ? (
                   <div className="animate-apple-slide-right space-y-3">
-                    <p className="text-[12px] font-medium text-[#7a7a7a]">
+                    <p className="text-[12px] font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                       Đã xóa gần đây ({trashItems.length})
                     </p>
-                    <div className="max-h-64 divide-y divide-[#f0f0f0] overflow-y-auto rounded-[11px] border border-[#e0e0e0] bg-[#fafafc]">
+                    <div className="max-h-64 divide-y divide-[#f0f0f0] dark:divide-white/10 overflow-y-auto rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75">
                       {loadingTrash ? (
-                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                           Đang tải thùng rác...
                         </div>
                       ) : trashItems.length === 0 ? (
-                        <div className="py-8 text-center text-[12px] text-[#7a7a7a]">
+                        <div className="py-8 text-center text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                           Thùng rác trống
                         </div>
                       ) : (
@@ -1504,7 +1504,7 @@ export function GalleryApp() {
                               key={item.driveFileId}
                               className="flex items-center justify-between gap-2 px-3 py-2.5"
                             >
-                              <span className="min-w-0 truncate text-[13px] text-[#1d1d1f]">
+                              <span className="min-w-0 truncate text-[13px] text-[#1d1d1f] dark:text-white">
                                 {item.name}
                               </span>
                               <div className="flex shrink-0 items-center gap-2 text-[12px]">
@@ -1518,7 +1518,7 @@ export function GalleryApp() {
                                           item.driveFileId
                                         )
                                       }
-                                      className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-[#f5f5f7] dark:text-[#1d1d1f] disabled:opacity-40"
+                                      className="rounded-full bg-[#1d1d1f] px-2.5 py-1 font-medium text-white dark:bg-white dark:text-black disabled:opacity-40"
                                     >
                                       {isBusy ? "..." : "Xóa hẳn"}
                                     </button>
@@ -1527,7 +1527,7 @@ export function GalleryApp() {
                                       onClick={() =>
                                         setConfirmPermDeleteId(null)
                                       }
-                                      className="text-[#7a7a7a]"
+                                      className="text-[#7a7a7a] dark:text-[#ebebf5]/65"
                                     >
                                       Hủy
                                     </button>
@@ -1540,7 +1540,7 @@ export function GalleryApp() {
                                       onClick={() =>
                                         handleRestoreTrash(item.driveFileId)
                                       }
-                                      className="font-medium text-[#0066cc] disabled:opacity-40"
+                                      className="font-medium text-[#0066cc] dark:text-[#0a84ff] disabled:opacity-40"
                                     >
                                       {isBusy ? "..." : "Khôi phục"}
                                     </button>
@@ -1550,7 +1550,7 @@ export function GalleryApp() {
                                       onClick={() =>
                                         setConfirmPermDeleteId(item.driveFileId)
                                       }
-                                      className="font-medium text-[#7a7a7a] hover:text-[#1d1d1f]"
+                                      className="font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65 hover:text-[#1d1d1f] dark:hover:text-white"
                                     >
                                       Xóa
                                     </button>
@@ -1566,22 +1566,22 @@ export function GalleryApp() {
                 ) : (
                   <>
                     <div>
-                      <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a]">
+                      <p className="mb-1.5 text-[12px] font-medium text-[#7a7a7a] dark:text-[#ebebf5]/65">
                         Thư mục gốc (Root) trên Google Drive
                       </p>
                       <button
                         type="button"
                         disabled={loadingSettings}
                         onClick={() => setSettingsView("picker")}
-                        className="mb-2.5 flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                        className="mb-2.5 flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75 px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] dark:text-white transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                          <Folder className="h-4 w-4 shrink-0 text-[#0066cc] dark:text-[#0a84ff]" />
                           <span className="truncate font-medium">
                             {rootFolder?.name ?? customRootName}
                           </span>
                         </span>
-                        <span className="flex shrink-0 items-center gap-1 text-[12px] text-[#0066cc]">
+                        <span className="flex shrink-0 items-center gap-1 text-[12px] text-[#0066cc] dark:text-[#0a84ff]">
                           Duyệt cây thư mục
                           <ChevronRight className="h-4 w-4" />
                         </span>
@@ -1603,12 +1603,12 @@ export function GalleryApp() {
                           value={customRootName}
                           onChange={(e) => setCustomRootName(e.target.value)}
                           placeholder="Hoặc tạo thư mục mới..."
-                          className="h-9 w-full rounded-[11px] bg-[#f5f5f7] px-3 text-[13px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                          className="h-9 w-full rounded-[11px] bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 px-3 text-[13px] text-[#1d1d1f] dark:text-white placeholder:text-[#7a7a7a] dark:placeholder:text-[#ebebf5]/45 focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={savingRoot || !customRootName.trim()}
-                          className="inline-grid h-9 shrink-0 place-items-center whitespace-nowrap rounded-full bg-[#0066cc] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] active:scale-95 disabled:opacity-40"
+                          className="inline-grid h-9 shrink-0 place-items-center whitespace-nowrap rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-4 text-[13px] font-medium text-white transition hover:bg-[#0071e3] dark:hover:bg-[#409cff] active:scale-95 disabled:opacity-40"
                         >
                           <span className={`col-start-1 row-start-1 ${savingRoot ? "invisible" : ""}`}>
                             Lưu
@@ -1623,10 +1623,10 @@ export function GalleryApp() {
                     <button
                       type="button"
                       onClick={() => setSettingsView("albums")}
-                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75 px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] dark:text-white transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
                     >
                       <span className="font-medium">Quản lý Album</span>
-                      <span className="flex items-center gap-1 text-[12px] text-[#7a7a7a]">
+                      <span className="flex items-center gap-1 text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                         {folders.length}
                         <ChevronRight className="h-4 w-4" />
                       </span>
@@ -1635,19 +1635,19 @@ export function GalleryApp() {
                     <button
                       type="button"
                       onClick={openTrashView}
-                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] bg-[#fafafc] px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] transition hover:bg-[#f5f5f7]"
+                      className="flex w-full items-center justify-between rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75 px-3 py-2.5 text-left text-[13px] text-[#1d1d1f] dark:text-white transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e]"
                     >
                       <span className="font-medium">Đã xóa gần đây</span>
-                      <ChevronRight className="h-4 w-4 text-[#7a7a7a]" />
+                      <ChevronRight className="h-4 w-4 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
                     </button>
 
-                    <div className="flex items-center justify-between border-t border-[#f0f0f0] pt-3 text-[12px]">
-                      <span className="truncate text-[#7a7a7a]">
+                    <div className="flex items-center justify-between border-t border-[#f0f0f0] dark:border-white/10 pt-3 text-[12px]">
+                      <span className="truncate text-[#7a7a7a] dark:text-[#ebebf5]/65">
                         {accountEmail}
                       </span>
                       <a
                         href="/api/auth/google"
-                        className="shrink-0 font-medium text-[#0066cc] hover:underline"
+                        className="shrink-0 font-medium text-[#0066cc] dark:text-[#0a84ff] hover:underline"
                       >
                         Cấp quyền lại
                       </a>
@@ -1658,7 +1658,7 @@ export function GalleryApp() {
                 <div className="py-4 text-center">
                   <a
                     href="/api/auth/google"
-                    className="inline-block rounded-full bg-[#0066cc] px-5 py-2 text-[13px] font-medium text-white"
+                    className="inline-block rounded-full bg-[#0066cc] dark:bg-[#0a84ff] px-5 py-2 text-[13px] font-medium text-white"
                   >
                     Kết nối Google Drive
                   </a>
@@ -1681,10 +1681,10 @@ export function GalleryApp() {
           <form
             onSubmit={handleCreateAlbum}
             onClick={(e) => e.stopPropagation()}
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
           >
-            <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
-              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+            <div className="border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3 text-center">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
                 Album mới
               </p>
             </div>
@@ -1694,25 +1694,25 @@ export function GalleryApp() {
                 value={newAlbumName}
                 onChange={(e) => setNewAlbumName(e.target.value)}
                 placeholder="Nhập tên album..."
-                className="h-10 w-full rounded-[11px] bg-[#f5f5f7] px-3.5 text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:outline-none"
+                className="h-10 w-full rounded-[11px] bg-[#f5f5f7] dark:bg-[#2c2c2e]/85 px-3.5 text-[14px] text-[#1d1d1f] dark:text-white placeholder:text-[#7a7a7a] dark:placeholder:text-[#ebebf5]/45 focus:outline-none"
                 autoFocus
               />
             </div>
-            <div className="grid grid-cols-2 border-t border-[#f0f0f0]">
+            <div className="grid grid-cols-2 border-t border-[#f0f0f0] dark:border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   setCreatingAlbum(false);
                   setNewAlbumName("");
                 }}
-                className="border-r border-[#f0f0f0] py-3 text-[15px] font-normal text-[#7a7a7a] transition active:bg-[#f5f5f7]"
+                className="border-r border-[#f0f0f0] dark:border-white/10 py-3 text-[15px] font-normal text-[#7a7a7a] dark:text-[#ebebf5]/65 transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e]"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={creatingAlbumLoading || !newAlbumName.trim()}
-                className="grid place-items-center py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-40"
+                className="grid place-items-center py-3 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-40"
               >
                 <span className={`col-start-1 row-start-1 ${creatingAlbumLoading ? "invisible" : ""}`}>
                   Tạo
@@ -1736,26 +1736,26 @@ export function GalleryApp() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
+            className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl"
           >
-            <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
-              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+            <div className="border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3 text-center">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
                 Thêm {moveTargetIds.length} mục vào Album
               </p>
             </div>
-            <div className="max-h-60 divide-y divide-[#f0f0f0] overflow-y-auto">
+            <div className="max-h-60 divide-y divide-[#f0f0f0] dark:divide-white/10 overflow-y-auto">
               {activeFolderId && (
                 <button
                   type="button"
                   disabled={movingAlbum}
                   onClick={() => handleMoveToAlbum("__root__")}
-                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] font-medium text-[#0066cc] transition hover:bg-[#f5f5f7] disabled:opacity-40"
+                  className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] font-medium text-[#0066cc] dark:text-[#0a84ff] transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e] disabled:opacity-40"
                 >
                   <span>Gỡ khỏi Album (về Thư viện gốc)</span>
                 </button>
               )}
               {folders.length === 0 && !activeFolderId ? (
-                <div className="py-8 text-center text-[13px] text-[#7a7a7a]">
+                <div className="py-8 text-center text-[13px] text-[#7a7a7a] dark:text-[#ebebf5]/65">
                   Chưa có album nào
                 </div>
               ) : (
@@ -1765,13 +1765,13 @@ export function GalleryApp() {
                     type="button"
                     disabled={movingAlbum}
                     onClick={() => handleMoveToAlbum(folder.driveFolderId)}
-                    className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] text-[#1d1d1f] transition hover:bg-[#f5f5f7] disabled:opacity-40"
+                    className="flex w-full items-center justify-between px-4 py-3 text-left text-[14px] text-[#1d1d1f] dark:text-white transition hover:bg-[#f5f5f7] dark:hover:bg-[#2c2c2e] disabled:opacity-40"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Folder className="h-4 w-4 shrink-0 text-[#0066cc]" />
+                      <Folder className="h-4 w-4 shrink-0 text-[#0066cc] dark:text-[#0a84ff]" />
                       <span className="truncate">{folder.name}</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#7a7a7a]" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#7a7a7a] dark:text-[#ebebf5]/65" />
                   </button>
                 ))
               )}
@@ -1780,7 +1780,7 @@ export function GalleryApp() {
               type="button"
               disabled={movingAlbum}
               onClick={() => setMoveTargetIds(null)}
-              className="w-full border-t border-[#f0f0f0] py-3 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7]"
+              className="w-full border-t border-[#f0f0f0] dark:border-white/10 py-3 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e]"
             >
               Hủy
             </button>
@@ -1798,18 +1798,18 @@ export function GalleryApp() {
             onClick={(e) => e.stopPropagation()}
             className="animate-apple-sheet mb-[env(safe-area-inset-bottom)] w-full max-w-sm space-y-2"
           >
-            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
-              <div className="border-b border-[#f0f0f0] px-4 py-3 text-center">
-                <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+            <div className="overflow-hidden rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 backdrop-blur-xl">
+              <div className="border-b border-[#f0f0f0] dark:border-white/10 px-4 py-3 text-center">
+                <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#1d1d1f] dark:text-white">
                   Phát hiện {duplicatePrompt.duplicateFiles.length} ảnh trùng tên
                 </p>
               </div>
 
-              <div className="max-h-40 divide-y divide-[#f0f0f0] overflow-y-auto px-4 py-1">
+              <div className="max-h-40 divide-y divide-[#f0f0f0] dark:divide-white/10 overflow-y-auto px-4 py-1">
                 {duplicatePrompt.duplicateFiles.map((file, idx) => (
                   <div
                     key={`${file.name}-${idx}`}
-                    className="truncate py-2 text-[12px] text-[#7a7a7a]"
+                    className="truncate py-2 text-[12px] text-[#7a7a7a] dark:text-[#ebebf5]/65"
                   >
                     {file.name}
                   </div>
@@ -1825,7 +1825,7 @@ export function GalleryApp() {
                     setDuplicatePrompt(null);
                     startUploadBatch(next);
                   }}
-                  className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                  className="flex w-full items-center justify-center border-t border-[#f0f0f0] dark:border-white/10 px-4 py-3.5 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
                 >
                   Chỉ tải {duplicatePrompt.uniqueFiles.length} ảnh mới
                 </button>
@@ -1855,7 +1855,7 @@ export function GalleryApp() {
                     setOverwritingDupes(false);
                   }
                 }}
-                className="grid w-full place-items-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="grid w-full place-items-center border-t border-[#f0f0f0] dark:border-white/10 px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] dark:text-white transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
               >
                 <span className={`col-start-1 row-start-1 ${overwritingDupes ? "invisible" : ""}`}>
                   Ghi đè ảnh trùng (thay bản cũ)
@@ -1873,7 +1873,7 @@ export function GalleryApp() {
                   setDuplicatePrompt(null);
                   startUploadBatch(next);
                 }}
-                className="flex w-full items-center justify-center border-t border-[#f0f0f0] px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] transition active:bg-[#f5f5f7] disabled:opacity-50"
+                className="flex w-full items-center justify-center border-t border-[#f0f0f0] dark:border-white/10 px-4 py-3.5 text-[15px] font-normal text-[#1d1d1f] dark:text-white transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
               >
                 Vẫn tải tất cả (giữ cả 2)
               </button>
@@ -1883,7 +1883,7 @@ export function GalleryApp() {
               type="button"
               disabled={overwritingDupes}
               onClick={() => setDuplicatePrompt(null)}
-              className="w-full rounded-[18px] border border-[#e0e0e0] bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] backdrop-blur-xl transition active:bg-[#f5f5f7] disabled:opacity-50"
+              className="w-full rounded-[18px] border border-[#e0e0e0] dark:border-white/12 bg-white/95 dark:bg-[#1c1c1e]/95 py-3.5 text-[15px] font-semibold text-[#0066cc] dark:text-[#0a84ff] backdrop-blur-xl transition active:bg-[#f5f5f7] dark:active:bg-[#2c2c2e] disabled:opacity-50"
             >
               Hủy
             </button>

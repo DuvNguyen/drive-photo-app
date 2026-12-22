@@ -372,7 +372,7 @@ export function PhotoGrid({
                   transform: `translateY(${virtualRow.start}px)`,
                 }}
               >
-                <span className="text-[13px] font-semibold tracking-[-0.016em] text-[#7a7a7a] dark:text-[#98989d]">
+                <span className="text-[13px] font-semibold tracking-[-0.016em] text-[#7a7a7a] dark:text-white/95">
                   {row.label}
                 </span>
               </div>
