@@ -27,10 +27,19 @@ export async function POST(request: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
+    const lastModified = Number(formData.get("lastModified"));
+    const createdTime =
+      Number.isFinite(lastModified) &&
+      lastModified > 0 &&
+      lastModified <= Date.now() + 86_400_000
+        ? new Date(lastModified).toISOString()
+        : undefined;
+
     const created = await drive.files.create({
       requestBody: {
         name: file.name,
         ...(folderId ? { parents: [folderId] } : {}),
+        ...(createdTime ? { createdTime } : {}),
       },
       media: {
         mimeType,

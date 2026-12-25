@@ -4,12 +4,13 @@ import { getAuthenticatedOAuthClient } from "@/lib/google-drive";
 
 export async function POST(request: NextRequest) {
   try {
-    const { filename, mimeType, sizeBytes, folderId } =
+    const { filename, mimeType, sizeBytes, folderId, lastModified } =
       (await request.json()) as {
         filename?: string;
         mimeType?: string;
         sizeBytes?: number;
         folderId?: string;
+        lastModified?: number;
       };
 
     if (!filename || !mimeType) {
@@ -53,6 +54,12 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           name: filename,
           ...(targetFolder ? { parents: [targetFolder] } : {}),
+          // Keep the device's own file date (videos / Live Photo MOV have no EXIF here)
+          ...(typeof lastModified === "number" &&
+          lastModified > 0 &&
+          lastModified <= Date.now() + 86_400_000
+            ? { createdTime: new Date(lastModified).toISOString() }
+            : {}),
         }),
       }
     );

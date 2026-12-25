@@ -1,10 +1,16 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, ilike, inArray } from "drizzle-orm";
 import type { drive_v3 } from "googleapis";
 import { getDb } from "@/db";
 import { authTokens, folders, mediaItems } from "@/db/schema";
 import { getDriveClient } from "./google-drive";
 import { generateWebpVariants, isImageMime, isSupportedMediaMime } from "./media";
 import { deleteFromR2, isR2Configured, uploadToR2 } from "./r2";
+import {
+  EXIF_HEAD_BYTES,
+  filenameStem,
+  parseDriveExifTime,
+  readExifTakenAt,
+} from "./taken-at";
 
 const ROOT_GALLERY_FOLDER_NAME = "drive-photo-app";
 const MAX_INLINE_IMAGE_BYTES = 35 * 1024 * 1024; // 35MB cap for full-buffer sharp conversion
@@ -193,23 +199,70 @@ export async function setRootGalleryFolder(params: {
 
 export type DriveFileRecord = drive_v3.Schema$File;
 
-function parseTakenAt(file: DriveFileRecord): Date {
-  const exifTime = file.imageMediaMetadata?.time;
-  if (exifTime) {
-    // EXIF format is typically "YYYY:MM:DD HH:MM:SS"
-    const normalized = exifTime.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
-    const parsed = new Date(normalized);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
+/** Downloads only the head of a file — enough to read EXIF without the full image. */
+export async function downloadDriveHead(
+  drive: drive_v3.Drive,
+  fileId: string
+): Promise<Buffer | null> {
+  try {
+    const response = await drive.files.get(
+      { fileId, alt: "media" },
+      {
+        responseType: "arraybuffer",
+        headers: { Range: `bytes=0-${EXIF_HEAD_BYTES - 1}` },
+      }
+    );
+    return Buffer.from(response.data as ArrayBuffer);
+  } catch {
+    return null;
   }
-  if (file.createdTime) {
-    const parsed = new Date(file.createdTime);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
+}
+
+function parseCreatedTime(file: DriveFileRecord): Date | null {
+  if (!file.createdTime) return null;
+  const parsed = new Date(file.createdTime);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Capture-time priority:
+ * 1. EXIF read from the image bytes (with timezone offset when present)
+ * 2. Drive's parsed EXIF time
+ * 3. Live Photo sibling (same name stem, image) for the paired video
+ * 4. Drive createdTime (set from the device's file date on upload)
+ */
+async function resolveTakenAt(
+  file: DriveFileRecord,
+  folderId: string | null,
+  exifDate: Date | null
+): Promise<Date> {
+  if (exifDate) return exifDate;
+
+  const driveExif = parseDriveExifTime(file.imageMediaMetadata?.time);
+  if (driveExif) return driveExif;
+
+  if (file.name && file.mimeType?.startsWith("video/")) {
+    const stem = filenameStem(file.name);
+    const db = getDb();
+    const siblings = await db
+      .select({
+        takenAt: mediaItems.takenAt,
+        mimeType: mediaItems.mimeType,
+      })
+      .from(mediaItems)
+      .where(
+        and(
+          ilike(mediaItems.filename, `${stem.replace(/[%_]/g, "\\$&")}.%`),
+          folderId ? eq(mediaItems.folderId, folderId) : undefined
+        )
+      );
+    const image = siblings.find(
+      (s) => s.mimeType.startsWith("image/") && s.takenAt
+    );
+    if (image?.takenAt) return image.takenAt;
   }
-  return new Date();
+
+  return parseCreatedTime(file) ?? new Date();
 }
 
 async function downloadDriveFileBuffer(
@@ -250,13 +303,14 @@ export async function indexDriveFile(
 
   const sizeBytes = Number(file.size ?? overrideBuffer?.length ?? 0);
   const folderId = file.parents?.[0] ?? null;
-  const takenAt = parseTakenAt(file);
 
   let sourceBuffer: Buffer | null = overrideBuffer ?? null;
+  let hasOriginalBuffer = Boolean(overrideBuffer);
   if (!sourceBuffer) {
     if (isImageMime(file.mimeType) && sizeBytes <= MAX_INLINE_IMAGE_BYTES && isR2Configured()) {
       try {
         sourceBuffer = await downloadDriveFileBuffer(drive, file.id);
+        hasOriginalBuffer = true;
       } catch {
         sourceBuffer = null;
       }
@@ -265,6 +319,16 @@ export async function indexDriveFile(
       sourceBuffer = await fetchDriveThumbnailBuffer(file.thumbnailLink);
     }
   }
+
+  let exifDate: Date | null = null;
+  if (isImageMime(file.mimeType)) {
+    const head =
+      hasOriginalBuffer && sourceBuffer
+        ? sourceBuffer
+        : await downloadDriveHead(drive, file.id);
+    if (head) exifDate = await readExifTakenAt(head);
+  }
+  const takenAt = await resolveTakenAt(file, folderId, exifDate);
 
   let r2ThumbKey: string | null = null;
   let r2PreviewKey: string | null = null;
@@ -325,6 +389,22 @@ export async function indexDriveFile(
       },
     })
     .returning();
+
+  // Live Photo: keep the paired video on the same capture time as its still
+  if (saved && isImageMime(file.mimeType) && folderId) {
+    const stem = filenameStem(file.name).replace(/[%_]/g, "\\$&");
+    await db
+      .update(mediaItems)
+      .set({ takenAt })
+      .where(
+        and(
+          eq(mediaItems.folderId, folderId),
+          ilike(mediaItems.filename, `${stem}.%`),
+          ilike(mediaItems.mimeType, "video/%")
+        )
+      )
+      .catch(() => {});
+  }
 
   return saved;
 }

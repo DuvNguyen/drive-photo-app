@@ -169,6 +169,7 @@ export function GalleryApp() {
   >([]);
   const [loadingPicker, setLoadingPicker] = useState(false);
   const [cacheSizeLabel, setCacheSizeLabel] = useState<string | null>(null);
+  const [redating, setRedating] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderCacheRef = useRef<
@@ -662,6 +663,39 @@ export function GalleryApp() {
     }
   };
 
+  const handleRedate = async () => {
+    if (redating) return;
+    setRedating(true);
+    let after: string | null = null;
+    let total = 0;
+    try {
+      for (let i = 0; i < 2000; i++) {
+        const res: Response = await fetch("/api/media/redate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ after }),
+        });
+        if (!res.ok) throw new Error("redate failed");
+        const data = (await res.json()) as {
+          updated: number;
+          done: boolean;
+          next: string | null;
+        };
+        total += data.updated;
+        if (data.done || !data.next) break;
+        after = data.next;
+      }
+      folderCacheRef.current.clear();
+      void clearFeedCache();
+      await fetchMedia(null, false);
+      showToast(total > 0 ? `Đã cập nhật ${total} ảnh` : "Ngày chụp đã chính xác");
+    } catch {
+      showToast("Không thể cập nhật");
+    } finally {
+      setRedating(false);
+    }
+  };
+
   const openSettings = async () => {
     setSettingsOpen(true);
     setSettingsView("main");
@@ -790,6 +824,7 @@ export function GalleryApp() {
                 filename: current.file.name,
                 mimeType,
                 sizeBytes: current.file.size,
+                lastModified: current.file.lastModified,
                 folderId: activeFolderId ?? undefined,
               }),
             });
@@ -819,6 +854,7 @@ export function GalleryApp() {
           } else {
             const form = new FormData();
             form.append("file", current.file);
+            form.append("lastModified", String(current.file.lastModified));
             if (activeFolderId) form.append("folderId", activeFolderId);
             const directRes = await fetch("/api/upload/direct", {
               method: "POST",
@@ -1869,6 +1905,25 @@ export function GalleryApp() {
                           Xóa
                         </button>
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-[11px] border border-[#e0e0e0] dark:border-white/12 bg-[#fafafc] dark:bg-[#2c2c2e]/75 px-3 py-2.5 text-[13px]">
+                      <span className="font-medium text-[#1d1d1f] dark:text-white">
+                        Ngày chụp
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRedate}
+                        disabled={redating}
+                        className="inline-grid place-items-center font-medium text-[#0066cc] transition active:opacity-60 dark:text-[#0a84ff]"
+                      >
+                        <span className={`col-start-1 row-start-1 ${redating ? "invisible" : ""}`}>
+                          Cập nhật
+                        </span>
+                        {redating && (
+                          <Loader2 className="col-start-1 row-start-1 h-4 w-4 animate-spin" />
+                        )}
+                      </button>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-[#f0f0f0] dark:border-white/10 pt-3 text-[12px]">
